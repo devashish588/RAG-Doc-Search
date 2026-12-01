@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 import logging
 import os
 import re
@@ -11,13 +12,37 @@ from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from backend.settings import CHUNK_OVERLAP, CHUNK_SIZE, SUPPORTED_EXTENSIONS
+from backend.settings import CHUNK_OVERLAP, CHUNK_SIZE, SUPPORTED_EXTENSIONS, DATA_DIR
 from backend.vector_store import add_documents, delete_by_document
 
 log = logging.getLogger(__name__)
 
 _DOCS: dict[str, dict[str, Any]] = {}
 _LOCK = RLock()
+_REGISTRY_PATH = DATA_DIR / "document_registry.json"
+
+
+def _save_registry() -> None:
+    """Called under _LOCK; replace atomically so a crash cannot truncate it."""
+    _REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = _REGISTRY_PATH.with_suffix(".tmp")
+    temporary.write_text(json.dumps(_DOCS, default=str, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(_REGISTRY_PATH)
+
+
+def restore_document_registry() -> None:
+    """Restore durable status and explicitly fail jobs interrupted by shutdown."""
+    with _LOCK:
+        if not _REGISTRY_PATH.exists():
+            return
+        records = json.loads(_REGISTRY_PATH.read_text(encoding="utf-8"))
+        for document_id, record in records.items():
+            record["uploaded_at"] = datetime.fromisoformat(record["uploaded_at"].replace("Z", "+00:00"))
+            if record["status"] in {"queued", "processing", "indexing"}:
+                record.update(status="failed", error="Ingestion interrupted by server restart. Re-upload the document.",
+                              message="Ingestion interrupted; re-upload required.")
+            _DOCS[document_id] = record
+        _save_registry()
 
 
 # ---------------------------------------------------------------------------
@@ -35,6 +60,7 @@ def _public(record: dict[str, Any]) -> dict[str, Any]:
     )}
     res["total_chunks"] = record.get("total_chunks")
     res["progress_pct"] = record.get("progress_pct")
+    res["extraction_summary"] = record.get("extraction_summary")
     return res
 
 
@@ -42,6 +68,7 @@ def _update(document_id: str, **fields: Any) -> None:
     with _LOCK:
         if document_id in _DOCS:
             _DOCS[document_id].update(fields)
+            _save_registry()
 
 
 # ---------------------------------------------------------------------------
@@ -64,6 +91,7 @@ def register_document(document_id: str, filename: str, stored_path: Path, conten
     }
     with _LOCK:
         _DOCS[document_id] = record
+        _save_registry()
     return _public(record)
 
 
@@ -113,6 +141,7 @@ def delete_document(document_id: str) -> dict[str, Any] | None:
         filename = record["filename"]
         stored_path = Path(record["stored_path"])
         _DOCS.pop(document_id, None)
+        _save_registry()
 
     deleted_chunks = delete_by_document(document_id)
     _remove_from_bm25(document_id)

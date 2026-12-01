@@ -85,6 +85,27 @@ class BaseChunkerImpl(BaseChunker):
             return int(page)
         return None
 
+    def _structured_row(self, doc, document_id, filename, index):
+        """Keep a table row and its headers together instead of cutting values.
+
+        Large rows remain available in evidence JSON; split their searchable
+        text with repeated row identity and preserve cell geometry in metadata.
+        """
+        if doc.metadata.get('content_type') != 'table':
+            return None
+        text = doc.page_content.strip()
+        if not text:
+            return []
+        import re
+        identity = re.search(r'Table \d+, row \d+\.',text)
+        prefix = identity.group(0)+' ' if identity else 'Table row. '
+        splitter = RecursiveCharacterTextSplitter(chunk_size=max(32,self.chunk_size-len(prefix)),
+            chunk_overlap=0,separators=['; ','\n',' ',''])
+        parts = [text] if len(text)<=self.chunk_size else [prefix+p for p in splitter.split_text(text)]
+        return [self._create_chunk(document_id,index+i,p,page=self._get_page_from_metadata(doc.metadata),
+                    section=extract_section_from_metadata(doc.metadata),metadata=dict(doc.metadata,source=filename))
+                for i,p in enumerate(parts)]
+
 
 class FixedChunker(BaseChunkerImpl):
     """Fixed-size chunker with deterministic boundaries."""
@@ -104,6 +125,11 @@ class FixedChunker(BaseChunkerImpl):
         chunk_index = 0
 
         for doc in documents:
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             text = doc.page_content
             meta = dict(doc.metadata)
 
@@ -173,6 +199,11 @@ class RecursiveChunker(BaseChunkerImpl):
             page = self._get_page_from_metadata(meta)
 
             # Split using recursive splitter
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             split_docs = splitter.split_documents([doc])
 
             for split_doc in split_docs:
@@ -325,6 +356,11 @@ class SemanticChunker(BaseChunkerImpl):
             page = self._get_page_from_metadata(meta)
 
             # Split into sentences
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             sentences = self._split_sentences(text)
             if not sentences:
                 continue

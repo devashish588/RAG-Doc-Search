@@ -131,7 +131,14 @@ function renderConfidence(conf) {
 }
 
 function renderAnswer(data) {
-  answerBox.textContent = data.answer || 'No answer returned.';
+  const notice = data.inference
+    ? (data.status === 'failed' ? 'Local model unavailable or inference failed.\n\n' :
+       'Local generated answer · ' + (data.inference.basis || 'source evidence') +
+       ' · Semantic verification pending\n\n')
+    : ['extractive', 'context_only'].includes(data.answer_mode)
+    ? 'Answer model unavailable: showing extracted source text. Check that it answers your question.\n\n'
+    : '';
+  answerBox.textContent = notice + (data.answer || 'No answer returned.');
 }
 
 function renderChunks(data) {
@@ -152,6 +159,20 @@ function renderChunks(data) {
         '<span class="pill">Score: ' + scoreStr + '</span>' +
       '</div>' +
       '<div class="result-text">' + esc(safeText(c.text)) + '</div>';
+    resultsBox.appendChild(card);
+  });
+  (data.inference?.visual_evidence || []).forEach(ref => {
+    if (!/^\/v1\/documents\/[a-f0-9]+\/evidence\/\d+\/assets\/page-\d+(?:-(?:region|table)-\d+)?\.png$/.test(ref.url || '')) return;
+    const card = document.createElement('div');
+    card.className = 'result';
+    const title = document.createElement('div');
+    title.textContent = 'Image evidence [' + ref.context_index + '] · ' + ref.source + ' · page ' + ref.page;
+    const image = document.createElement('img');
+    image.src = API_BASE + ref.url;
+    image.alt = title.textContent;
+    image.loading = 'lazy';
+    image.style.cssText = 'max-width:100%;max-height:650px;object-fit:contain;margin-top:12px';
+    card.append(title,image);
     resultsBox.appendChild(card);
   });
 }
@@ -185,7 +206,11 @@ async function loadHealth() {
     // Extra retries on the first call to ride out a Render cold start.
     const d = await api('/health', undefined, 1, apiReady ? MAX_RETRIES : 8);
     apiReady = true;
-    setHealth('API online · ' + d.embedding_backend, 'ok');
+    const inference = d.inference;
+    setHealth('API online · ' + d.embedding_backend + (inference
+      ? ' · local model ' + inference.state
+      : (d.answer_model ? ' · answer model configured' : ' · local extraction only')),
+      inference && inference.state !== 'available' ? 'indexing' : 'ok');
   } catch (e) {
     apiReady = false;
     setHealth('API unreachable · ' + e.message, 'fail');
@@ -273,7 +298,7 @@ async function runSearch() {
       retrieval_mode: mode,
       top_k_dense: top_k,
       top_k_sparse: top_k,
-      top_k_fused: Math.min(top_k * 2, 50),
+      top_k_fused: top_k,
       top_k_final: top_k_final,
     };
     if (source) payload.source = source;

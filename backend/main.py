@@ -23,6 +23,7 @@ from backend.ingestion import (
     get_document_status,
     list_document_statuses,
     register_document,
+    restore_document_registry,
 )
 from backend.ingestion_queue import start as start_ingestion_worker, stop as stop_ingestion_worker, submit as submit_job
 from backend.llm import llm_available
@@ -35,7 +36,7 @@ from backend.retrieval import run_search
 from backend.reconciliation import health_check as reconciliation_health_check
 from backend.schemas import DeleteResponse, DocumentStatus, HealthResponse, SearchRequest, SearchResponse, UploadResponse
 from backend.storage_health import readiness_report
-from backend.vector_store import get_embeddings
+from backend.vector_store import get_embeddings, get_vector_store
 from backend.settings import (
     CHROMA_DIR,
     CORS_ORIGINS,
@@ -74,6 +75,7 @@ def _heal_bm25() -> None:
 async def lifespan(_: FastAPI):
     ensure_runtime_dirs()
     startup_validation()
+    restore_document_registry()
     if EMBEDDING_WARMUP:
         _warmup()
     # Self-heal BM25/Chroma drift (e.g. from deletes made before BM25 removal
@@ -122,11 +124,14 @@ app.include_router(v1_router)
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    from backend import local_inference
+    local=local_inference.health() if local_inference.enabled() else None
     return HealthResponse(
         status="ok",
         vector_store=str(CHROMA_DIR),
         embedding_backend=EMBEDDING_BACKEND,
-        answer_model=LLM_MODEL if llm_available() else None,
+        answer_model=local_inference.model_name() if local is not None else (LLM_MODEL if llm_available() else None),
+        inference=local,
     )
 
 

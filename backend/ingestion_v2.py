@@ -151,11 +151,19 @@ def ingest_document_v2(
             ingestion_job.mark_running()
             ingestion_job.configuration_snapshot = get_ingestion_config_snapshot()
 
+        from backend.ingestion import _update
+        _update(document_id, status="processing", message="Extracting document content; PDF OCR may take a few minutes.", error=None)
+
         # Load document
         log_event(INGESTION_EVENTS["document_loaded"], document_id)
         langchain_docs, doc_metadata = load_document(stored_path)
         if not langchain_docs:
             raise ValueError("No content extracted from document")
+        import json
+        extraction_summary = json.loads(langchain_docs[0].metadata.get("pdf_summary", "null"))
+        if extraction_summary:
+            from backend.ingestion import _update
+            _update(document_id, extraction_summary=extraction_summary)
 
         # Normalize
         log_event(INGESTION_EVENTS["document_normalized"], document_id)
@@ -268,13 +276,17 @@ def ingest_document_v2(
             ingestion_job.mark_complete()
 
         total_kept = len(langchain_chunks)
+        coverage_note = ""
+        if extraction_summary and extraction_summary.get("visual_pages"):
+            coverage_note = (f" Visual interpretation pending on {extraction_summary['visual_pages']} pages; "
+                             "OCR extracts text only.")
         _update(
             document_id,
             status="complete",
             chunks_indexed=count,
             total_chunks=total_kept,
             progress_pct=100.0,
-            message=f"Indexed {count} chunks.",
+            message=f"Indexed {count} chunks.{coverage_note}",
             error=None,
         )
 

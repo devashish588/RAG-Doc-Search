@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.ingestion import (
@@ -48,6 +49,41 @@ from backend.interfaces import RetrievalResult, RetrievalTrace
 router = APIRouter(prefix="/v1")
 
 
+def _pdf_evidence(document_id: str, page: int):
+    """Resolve evidence only through a registered document, never user paths."""
+    import json
+    from backend.settings import DATA_DIR
+    document = get_document_status(document_id)
+    if not document:
+        raise DocumentNotFoundError(document_id)
+    summary = document.get('extraction_summary') or {}
+    manifest = Path(summary.get('manifest_path', ''))
+    root = (DATA_DIR/'pdf_assets'/'v2').resolve()
+    if summary.get('extraction_version') != 2 or not manifest.resolve().is_relative_to(root) or not manifest.is_file():
+        raise APIError(code='EVIDENCE_UNAVAILABLE',message='Reindex this PDF to generate version 2 evidence.',status_code=404)
+    if page < 1 or page > summary.get('page_count',0):
+        raise APIError(code='PAGE_NOT_FOUND',message='PDF page does not exist.',status_code=404)
+    return json.loads((manifest.parent/f'page-{page}.json').read_text(encoding='utf-8')),manifest.parent
+
+
+@router.get('/documents/{document_id}/evidence/{page}')
+def get_pdf_page_evidence(document_id: str, page: int):
+    evidence,_ = _pdf_evidence(document_id,page)
+    evidence['asset_base_url'] = f'/v1/documents/{document_id}/evidence/{page}/assets/'
+    return evidence
+
+
+@router.get('/documents/{document_id}/evidence/{page}/assets/{asset_name}')
+def get_pdf_evidence_asset(document_id: str, page: int, asset_name: str):
+    evidence,directory = _pdf_evidence(document_id,page)
+    allowed = {Path(evidence['page_asset']).name}
+    allowed.update(Path(r['asset']).name for r in evidence['regions'])
+    allowed.update(Path(t['asset']).name for t in evidence['tables'])
+    if asset_name not in allowed or not (directory/asset_name).is_file():
+        raise APIError(code='ASSET_NOT_FOUND',message='PDF evidence asset does not exist.',status_code=404)
+    return FileResponse(directory/asset_name,media_type='image/png')
+
+
 # ---------------------------------------------------------------------------
 # Request/Response Models
 # ---------------------------------------------------------------------------
@@ -60,6 +96,7 @@ class IngestResponse(BaseModel):
 
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
+    source: str | None = Field(default=None, description="Optional filename filter")
     top_k_dense: int = Field(default=10, ge=1, le=50)
     top_k_sparse: int = Field(default=10, ge=1, le=50)
     top_k_fused: int = Field(default=20, ge=1, le=50)
@@ -80,6 +117,8 @@ class RetrievedChunk(BaseModel):
 
 class AskResponse(BaseModel):
     answer: str
+    answer_mode: str = "unknown"
+    inference: dict[str, Any] | None = None
     status: str  # "answered" | "insufficient_context" | "failed"
     citations: list[SchemaCitation] = []
     retrieved_chunks: list[RetrievedChunk] = []
@@ -236,6 +275,11 @@ async def ingest_document_v1(file: UploadFile = File(...)) -> IngestResponse:
 
 @router.post("/ask", response_model=AskResponse)
 async def ask_v1(request: AskRequest) -> AskResponse:
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(_ask_v1_sync,request)
+
+
+def _ask_v1_sync(request: AskRequest) -> AskResponse:
     # Dense, BM25, and Hybrid retrieval are active in Phase 5
     try:
         source_filter = getattr(request, "source", None)
@@ -349,10 +393,6 @@ async def ask_v1(request: AskRequest) -> AskResponse:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         ) from exc
 
-    # Phase 7: Grounding, Verification, and Confidence Integration
-    verifier = get_verifier()
-    confidence_estimator = get_confidence_estimator()
-
     # Build evaluation context from search results (the evidence the LLM saw)
     eval_context = []
     for i, r in enumerate(search_res.results):
@@ -366,7 +406,27 @@ async def ask_v1(request: AskRequest) -> AskResponse:
             metadata=r.metadata,
         ))
 
+    # Text similarity cannot adjudicate pixels or derived calculations. Local
+    # answers expose source references and unverified status, not fake scores.
+    if search_res.inference is not None:
+        local=search_res.inference
+        visible=[RetrievedChunk(chunk_id=r.chunk_id,source=r.source,text=r.content,score=r.score,
+                    rank=r.rank,page=r.metadata.get('page'),metadata=r.metadata) for r in eval_context]
+        citations=[]
+        if search_res.inference_status=='answered':
+            for index in local.get('citations',[]):
+                r=eval_context[index-1]
+                citations.append(SchemaCitation(claim=search_res.answer,source=r.source,
+                    page=r.metadata.get('page'),chunk_id=r.chunk_id,verdict='unverified',
+                    text_snippet=r.content[:200]))
+        return AskResponse(answer=search_res.answer,answer_mode=search_res.answer_mode,
+            status=search_res.inference_status or 'failed',inference=local,citations=citations,
+            retrieved_chunks=visible,confidence=None,grounding_metrics=None,
+            retrieval_trace=RetrievalTrace(dense=dense_results,bm25=bm25_results,rrf=rrf_results,reranker=reranker_results))
+
     # Verify claims against evidence
+    verifier = get_verifier()
+    confidence_estimator = get_confidence_estimator()
     verification_output = verifier.verify(search_res.answer, eval_context)
     raw_citations = verification_output.get("citations", [])
     g_metrics = verification_output.get("metrics", {})
@@ -455,6 +515,7 @@ async def ask_v1(request: AskRequest) -> AskResponse:
 
     return AskResponse(
         answer=final_answer,
+        answer_mode=search_res.answer_mode if response_status == "answered" else "abstained",
         status=response_status,
         citations=final_citations,
         retrieved_chunks=retrieved_chunks,

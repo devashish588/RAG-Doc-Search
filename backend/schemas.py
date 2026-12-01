@@ -21,6 +21,7 @@ class DocumentStatus(BaseModel):
     message: str | None = None
     error: str | None = None
     uploaded_at: datetime
+    extraction_summary: dict[str, Any] | None = None
 
 
 class SearchRequest(BaseModel):
@@ -42,6 +43,9 @@ class SearchResponse(BaseModel):
     answer: str
     results: list[SearchResult]
     latency_ms: float
+    answer_mode: str = "unknown"
+    inference: dict[str, Any] | None = None
+    inference_status: str | None = None
 
 
 class DeleteResponse(BaseModel):
@@ -56,6 +60,7 @@ class HealthResponse(BaseModel):
     vector_store: str
     embedding_backend: str
     answer_model: str | None = None
+    inference: dict[str, Any] | None = None
 
 
 # Phase 7: Confidence & Grounding models

@@ -18,9 +18,16 @@ def build_index_html() -> str:
     if index.exists():
         html = index.read_text(encoding="utf-8")
         # Served by this backend -> same-origin API, whatever port it runs on.
-        return html.replace(
+        html = html.replace(
             '<script src="config.js"></script>',
             '<script>window.API_BASE = "";</script>\n  <script src="config.js"></script>',
             1,
         )
+        # Asset URLs change with the files so an already-open local browser
+        # receives updated controls and notices after a repair/restart.
+        for name in ("app.js", "config.js", "styles.css"):
+            asset = FRONTEND_DIR / name
+            if asset.exists():
+                html = html.replace(f'"{name}"', f'"{name}?v={asset.stat().st_mtime_ns}"')
+        return html
     return FALLBACK_HTML

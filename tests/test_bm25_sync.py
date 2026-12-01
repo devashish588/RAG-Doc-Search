@@ -26,6 +26,24 @@ def _chroma_ids() -> set[str]:
     return set(get_vector_store()._collection.get(include=[])["ids"])
 
 
+def test_incremental_add_and_reload_preserve_page_and_extraction_metadata(tmp_path):
+    index = BM25Index(index_dir=tmp_path)
+    first = Chunk.create(document_id='first', chunk_index=0, content='lotus fibrous roots',
+                         content_hash='a', page=11,
+                         metadata={'source': 'science.pdf', 'content_type': 'table', 'row_index': 1})
+    second = Chunk.create(document_id='second', chunk_index=0, content='different unrelated passage',
+                          content_hash='b', page=2, metadata={'source': 'maths.pdf'})
+    index.add_chunks([first])
+    index.add_chunks([second])
+    index.save()
+    loaded = BM25Index(index_dir=tmp_path)
+    assert loaded.load()
+    hits = loaded.search('lotus fibrous', 3)
+    assert hits[0]['metadata']['page'] == 11
+    assert hits[0]['metadata']['content_type'] == 'table'
+    assert hits[0]['metadata']['row_index'] == 1
+
+
 def _add_doc(doc_id: str, text: str) -> list[str]:
     ids = [f"{doc_id}:0"]
     add_documents(

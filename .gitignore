@@ -20,6 +20,10 @@ data/chroma_db/*
 data/chroma_store/*
 data/bm25_index/*
 data/fastembed_cache/*
+data/local_debug/
+data/pdf_assets/
+data/document_registry.json
+data/document_registry.tmp
 !data/uploads/.gitkeep
 !data/chroma_db/.gitkeep
 !data/chroma_store/.gitkeep
