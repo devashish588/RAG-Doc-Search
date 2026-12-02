@@ -2,7 +2,7 @@
 
 A Retrieval-Augmented Generation system combining dense semantic retrieval, BM25 lexical retrieval, Reciprocal Rank Fusion, cross-encoder reranking, citation verification, and confidence estimation — built with FastAPI, ChromaDB, FastEmbed (ONNX), and OpenRouter.
 
-> Local PDF text/vision support: see [local inference setup and validation status](docs/LOCAL_INFERENCE.md). Phase Three development values/entities match, while strict claim-grounding acceptance remains open.
+> Local PDF text/vision support: [setup](docs/LOCAL_INFERENCE.md), [Phase Four grounding report](docs/PHASE4_GROUNDING_REPORT.md), and [Phase Five integration prompt](docs/PHASE5_LOCAL_PDF_PROMPT.md). Phase Four passed 750 software tests and source review of 120 development responses. Local answers expose source proofs without confidence scores. Held-out accuracy and fresh-upload showcase acceptance remain Phase Five work.
 
 ---
 

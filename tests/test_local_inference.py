@@ -12,6 +12,8 @@ from backend.schemas import SearchResult
 def config(monkeypatch,tmp_path):
     monkeypatch.setenv('LOCAL_INFERENCE_ENABLED','true')
     monkeypatch.setenv('LOCAL_INFERENCE_URL','http://127.0.0.1:11435')
+    monkeypatch.delenv('LOCAL_INFERENCE_BATCH_SIZE',raising=False)
+    monkeypatch.delenv('LOCAL_INFERENCE_GPU_LAYERS',raising=False)
     monkeypatch.setattr(local,'DATA_DIR',tmp_path)
 
 
@@ -36,6 +38,51 @@ def test_remote_or_ambiguous_endpoint_rejected(monkeypatch,url):
 def test_cloud_named_model_rejected_before_network():
     with pytest.raises(local.InferenceError,match='Cloud'):
         local.rpc('/api/chat',{'model':'qwen3-vl:235b-cloud'})
+
+
+def test_memory_profile_is_bounded_and_shared():
+    options=local.inference_options()
+    assert options['num_batch']==64 and options['num_gpu']==32 and options['num_ctx']==8192
+
+
+def test_memory_profile_respects_explicit_cpu_configuration(monkeypatch):
+    monkeypatch.setenv('LOCAL_INFERENCE_GPU_LAYERS','0')
+    monkeypatch.setenv('LOCAL_INFERENCE_BATCH_SIZE','16')
+    options=local.inference_options()
+    assert options['num_gpu']==0 and options['num_batch']==16
+
+
+@pytest.mark.parametrize('errors,expected_calls',[(1,2),(2,2)])
+def test_transient_gpu_oom_has_only_one_identical_request_retry(monkeypatch,errors,expected_calls):
+    import io
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+    calls=[]
+    def send(req,timeout):
+        calls.append((req.full_url,req.data))
+        if len(calls)<=errors:raise HTTPError(req.full_url,500,'OOM',{},io.BytesIO(b'{"error":"CUDA error: out of memory"}'))
+        return io.BytesIO(json.dumps(response()).encode())
+    monkeypatch.setattr(local.request,'build_opener',lambda *a:SimpleNamespace(open=send))
+    monkeypatch.setattr(local.time,'sleep',lambda seconds:None)
+    if errors==2:
+        with pytest.raises(HTTPError):local.rpc('/api/chat',{'model':'local'})
+    else:
+        data=local.rpc('/api/chat',{'model':'local'})
+        assert data['_local_transport']['attempts']==2
+    assert len(calls)==expected_calls and calls[0]==calls[1]
+
+
+def test_unrelated_server_error_is_not_silently_retried(monkeypatch):
+    import io
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+    calls=[]
+    def send(req,timeout):
+        calls.append(req.full_url)
+        raise HTTPError(req.full_url,500,'Error',{},io.BytesIO(b'{"error":"Malformed grammar"}'))
+    monkeypatch.setattr(local.request,'build_opener',lambda *a:SimpleNamespace(open=send))
+    with pytest.raises(HTTPError):local.rpc('/api/chat',{'model':'local'})
+    assert len(calls)==1
 
 
 @pytest.mark.parametrize('expression,expected',[('5**4','625'),('gcd(15,45,105)','15'),
@@ -189,7 +236,8 @@ def test_bounded_context_is_explicit(monkeypatch):
     value=local.answer('Question',[result('x'*1500)])
     assert value['inference']['input_limits']['truncated_context_indexes']==[1]
     assert seen[0]['options']['num_ctx']==8192
-    assert seen[0]['options']['num_batch']==128
+    assert seen[0]['options']['num_batch']==64
+    assert seen[0]['options']['num_gpu']==32
     assert seen[0]['options']['use_mmap'] is True
 
 

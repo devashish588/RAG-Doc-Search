@@ -21,7 +21,7 @@ client = TestClient(app)
 def test_dense_config_defaults():
     """Test dense retrieval configuration defaults."""
     assert DENSE_TOP_K == 10
-    assert DENSE_FETCH_K == 20
+    assert DENSE_FETCH_K == 128
     assert DENSE_MMR_LAMBDA == 0.5
     assert MIN_RELEVANCE_SCORE == 0.35
 
@@ -305,14 +305,23 @@ def test_legacy_search_still_works():
 
 def test_legacy_search_top_k():
     """Test legacy /search respects top_k."""
-    response = client.post("/search", json={"query": "chunk size", "top_k": 2})
-    assert response.status_code == 200
-    data = response.json()
-    # Base dense results respect top_k (adjacent expansion may add more)
-    # The run_search function limits unique_pairs to top_k before adjacent expansion
-    assert isinstance(data["results"], list)
-    # At minimum we should get some results
-    assert len(data["results"]) >= 1
+    from langchain_core.documents import Document
+    from backend.vector_store import add_documents, delete_by_document
+    document_id='dense-top-k-control'
+    source='dense-top-k-control.txt'
+    # This test must also work alone; other modules must not supply its index.
+    add_documents([Document(page_content='The configured chunk size is 1200 characters.',
+        metadata=dict(document_id=document_id,chunk=0,source=source,page=1))],ids=[document_id+':0'])
+    try:
+        response = client.post("/search", json={"query": "chunk size", "top_k": 2,"source":source})
+        assert response.status_code == 200
+        data = response.json()
+        # Base dense results respect top_k; adjacent expansion can add context.
+        assert isinstance(data["results"], list)
+        assert len(data["results"]) >= 1
+        assert all(result['source']==source for result in data['results'])
+    finally:
+        delete_by_document(document_id)
 
 
 # ---------------------------------------------------------------------------

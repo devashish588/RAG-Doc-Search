@@ -132,9 +132,15 @@ function renderConfidence(conf) {
 
 function renderAnswer(data) {
   const notice = data.inference
-    ? (data.status === 'failed' ? 'Local model unavailable or inference failed.\n\n' :
+    ? (data.status === 'failed' ? (data.answer_mode === 'grounding_failed'
+        ? 'Evidence check failed; answer withheld.\n\n'
+        : 'Local model unavailable or inference failed.\n\n') :
        'Local generated answer · ' + (data.inference.basis || 'source evidence') +
-       ' · Semantic verification pending\n\n')
+       (data.inference.grounding_status === 'source_rule_checked'
+        ? ' · Source rule checked; supporting evidence below\n\n'
+        : data.inference.grounding_status === 'model_checked'
+        ? ' · Local model checked; supporting evidence below\n\n'
+        : ' · Semantic verification pending\n\n'))
     : ['extractive', 'context_only'].includes(data.answer_mode)
     ? 'Answer model unavailable: showing extracted source text. Check that it answers your question.\n\n'
     : '';
@@ -161,7 +167,25 @@ function renderChunks(data) {
       '<div class="result-text">' + esc(safeText(c.text)) + '</div>';
     resultsBox.appendChild(card);
   });
+  (data.inference?.grounding?.claims || []).forEach(claim => {
+    const card = document.createElement('div');
+    card.className = 'result';
+    const title = document.createElement('div');
+    title.textContent = 'Claim evidence · ' + claim.text;
+    card.appendChild(title);
+    (claim.evidence || []).forEach(proof => {
+      const quote = document.createElement('div');
+      quote.className = 'result-text';
+      quote.textContent = '[' + proof.context_index + '] ' + proof.source +
+        ' · page ' + proof.page + (proof.quote ? '\n“' + proof.quote + '”' : '\nAttached image evidence');
+      card.appendChild(quote);
+    });
+    resultsBox.appendChild(card);
+  });
+  const checkedImages = new Set((data.inference?.grounding?.claims || [])
+    .flatMap(claim => claim.evidence || []).filter(proof => proof.image_sha256).map(proof => proof.url));
   (data.inference?.visual_evidence || []).forEach(ref => {
+    if (checkedImages.size && !checkedImages.has(ref.url)) return;
     if (!/^\/v1\/documents\/[a-f0-9]+\/evidence\/\d+\/assets\/page-\d+(?:-(?:region|table)-\d+)?\.png$/.test(ref.url || '')) return;
     const card = document.createElement('div');
     card.className = 'result';

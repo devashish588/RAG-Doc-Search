@@ -246,6 +246,8 @@ def run_search(
         from backend.visual_retrieval import enrich_results
         results=enrich_results(query,results,request.source,request.top_k)
         generated=local_inference.answer(query,results)
+        from backend.local_grounding import verify
+        generated=verify(query,generated,results)
         return SearchResponse(query=query,answer=generated['answer'],answer_mode=generated['mode'],
             results=results,inference=generated['inference'],inference_status=generated['status'],
             latency_ms=round((perf_counter()-start)*1000,2))

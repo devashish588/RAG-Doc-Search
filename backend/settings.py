@@ -74,7 +74,9 @@ ENABLE_NEAR_DUPLICATE_DETECTION = os.getenv(
 
 # Dense retrieval configuration
 DENSE_TOP_K = int(os.getenv("DENSE_TOP_K", "10"))
-DENSE_FETCH_K = int(os.getenv("DENSE_FETCH_K", "20"))
+# A 20-candidate ANN search missed known nearest PDF passages across process
+# restarts. A larger candidate pool recovered them without changing vectors.
+DENSE_FETCH_K = int(os.getenv("DENSE_FETCH_K", "128"))
 DENSE_MMR_LAMBDA = float(os.getenv("DENSE_MMR_LAMBDA", "0.5"))
 MIN_RELEVANCE_SCORE = float(os.getenv("MIN_RELEVANCE_SCORE", "0.35"))
 

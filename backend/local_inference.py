@@ -5,7 +5,9 @@ No external provider fallback, arbitrary URLs, filesystem tools or eval().
 import ast
 import base64
 import hashlib
+import io
 import json
+import logging
 import math
 import operator
 import os
@@ -15,11 +17,13 @@ import time
 from fractions import Fraction
 from pathlib import Path
 from urllib import request
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 from backend.settings import DATA_DIR
 
 _LOCK=threading.Lock()
+log=logging.getLogger(__name__)
 
 
 def enabled():
@@ -47,6 +51,16 @@ class _NoRedirect(request.HTTPRedirectHandler):
         raise InferenceError('Local inference redirects are forbidden')
 
 
+def inference_options(num_predict=450):
+    """Shared memory profile for generation and verification on the local GPU."""
+    batch=int(os.getenv('LOCAL_INFERENCE_BATCH_SIZE','64'))
+    gpu=int(os.getenv('LOCAL_INFERENCE_GPU_LAYERS','32'))
+    if not 1<=batch<=512 or not -1<=gpu<=256:
+        raise InferenceError('Invalid local inference memory profile')
+    return dict(temperature=0,seed=42,num_ctx=8192,num_batch=batch,num_gpu=gpu,
+                use_mmap=True,num_predict=num_predict)
+
+
 def rpc(path,payload=None,timeout=3):
     if payload and re.search(r'(^|[:/\-])cloud($|[:/\-])',str(payload.get('model','')),re.I):
         raise InferenceError('Cloud model names are not allowed in local inference')
@@ -54,8 +68,23 @@ def rpc(path,payload=None,timeout=3):
     req=request.Request(endpoint()+path,data=data,headers={'Content-Type':'application/json'})
     # Ignore system HTTP proxies for document-bearing loopback requests.
     opener=request.build_opener(request.ProxyHandler({}),_NoRedirect())
-    with opener.open(req,timeout=timeout) as response:
-        return json.loads(response.read())
+    for attempt in range(2):
+        try:
+            with opener.open(req,timeout=timeout) as response:
+                value=json.loads(response.read())
+            if path=='/api/chat' and isinstance(value,dict):
+                value['_local_transport']=dict(attempts=attempt+1,
+                    recovered_gpu_oom=bool(attempt))
+            return value
+        except HTTPError as exc:
+            if attempt or path!='/api/chat' or exc.code!=500:raise
+            body=exc.read(8192)
+            try:message=str(json.loads(body).get('error','')).lower()
+            except (ValueError,AttributeError):message=''
+            if 'cuda' not in message or 'out of memory' not in message:
+                raise HTTPError(exc.url,exc.code,exc.msg,exc.headers,io.BytesIO(body)) from exc
+            log.warning('Local GPU memory failure; retrying the identical inference request once after model recovery')
+            time.sleep(1)
 
 
 def health():
@@ -285,7 +314,7 @@ def answer(query,results):
                 explanation=SCHEMA['properties']['explanation'] if re.search(r'\b(explain|classify|whether|justify)\b',query,re.I) else {'type':'string','enum':['']},
                 citations={'type':'array','items':{'type':'integer','enum':list(range(1,len(results)+1))}},
                 basis={'type':'string','enum':['text']+(['visual'] if refs else [])+(['calculation'] if numeric else [])})),'keep_alive':'30m',
-            'options':{'temperature':0,'seed':42,'num_ctx':8192,'num_batch':128,'use_mmap':True,'num_predict':450}},
+            'options':inference_options()},
             timeout=float(os.getenv('LOCAL_INFERENCE_TIMEOUT','180')))
         if not data.get('done') or data.get('done_reason')=='length':
             raise InferenceError('Model response was incomplete or exceeded its output budget')
@@ -299,6 +328,7 @@ def answer(query,results):
         if any(type(i) is not int or not 1<=i<=len(results) for i in cited):
             raise InferenceError('Model cited an unavailable context index')
         info.update(visual_evidence=refs,basis=output.get('basis'),citations=sorted(set(cited)),
+                    transport=data.get('_local_transport'),
                     timings={k:data.get(k) for k in ('total_duration','load_duration','prompt_eval_count','eval_count','eval_duration')})
         if not output['sufficient']:
             reason=output['answer'].strip()

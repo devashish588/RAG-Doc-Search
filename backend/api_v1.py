@@ -414,11 +414,21 @@ def _ask_v1_sync(request: AskRequest) -> AskResponse:
                     rank=r.rank,page=r.metadata.get('page'),metadata=r.metadata) for r in eval_context]
         citations=[]
         if search_res.inference_status=='answered':
-            for index in local.get('citations',[]):
-                r=eval_context[index-1]
-                citations.append(SchemaCitation(claim=search_res.answer,source=r.source,
-                    page=r.metadata.get('page'),chunk_id=r.chunk_id,verdict='unverified',
-                    text_snippet=r.content[:200]))
+            claims=(local.get('grounding') or {}).get('claims',[])
+            if local.get('grounding_status') in ('model_checked','source_rule_checked') and claims:
+                for claim in claims:
+                    for proof in claim['evidence']:
+                        r=eval_context[proof['context_index']-1]
+                        citations.append(SchemaCitation(claim=claim['text'],source=r.source,
+                            page=r.metadata.get('page'),chunk_id=r.chunk_id,
+                            verdict='rule_supported' if local.get('grounding_status')=='source_rule_checked' else 'model_supported',
+                            text_snippet=proof.get('quote') or 'Image evidence: '+proof.get('url','')))
+            else:
+                for index in local.get('citations',[]):
+                    r=eval_context[index-1]
+                    citations.append(SchemaCitation(claim=search_res.answer,source=r.source,
+                        page=r.metadata.get('page'),chunk_id=r.chunk_id,verdict='unverified',
+                        text_snippet=r.content[:200]))
         return AskResponse(answer=search_res.answer,answer_mode=search_res.answer_mode,
             status=search_res.inference_status or 'failed',inference=local,citations=citations,
             retrieved_chunks=visible,confidence=None,grounding_metrics=None,
