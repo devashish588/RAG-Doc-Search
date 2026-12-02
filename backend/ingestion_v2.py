@@ -155,6 +155,8 @@ def ingest_document_v2(
         _update(document_id, status="processing", message="Extracting document content; PDF OCR may take a few minutes.", error=None)
 
         # Load document
+        from backend.local_inference import release_idle_model
+        release_idle_model()
         log_event(INGESTION_EVENTS["document_loaded"], document_id)
         langchain_docs, doc_metadata = load_document(stored_path)
         if not langchain_docs:
@@ -271,6 +273,17 @@ def ingest_document_v2(
             log.warning("Failed to build BM25 index for document %s: %s", document_id, exc)
             raise RuntimeError(f"BM25 index build failed: {exc}") from exc
 
+        # Ordinary uploads need the same source-only visual retrieval support
+        # as text retrieval. Hints remain separate from quoted source facts.
+        if extraction_summary and extraction_summary.get('visual_pages'):
+            from backend.visual_ingestion import build_hints
+            def visual_progress(number, total):
+                _update(document_id, status='indexing',
+                    message=f'Preparing image search: page {number}/{total}.', progress_pct=99.0)
+            hints = build_hints(document_id, filename, extraction_summary, visual_progress)
+            extraction_summary['visual_hints'] = hints
+            _update(document_id, extraction_summary=extraction_summary)
+
         # Mark job complete
         if ingestion_job:
             ingestion_job.mark_complete()
@@ -278,8 +291,9 @@ def ingest_document_v2(
         total_kept = len(langchain_chunks)
         coverage_note = ""
         if extraction_summary and extraction_summary.get("visual_pages"):
-            coverage_note = (f" Visual interpretation pending on {extraction_summary['visual_pages']} pages; "
-                             "OCR extracts text only.")
+            hints = extraction_summary.get('visual_hints', {})
+            coverage_note = (f" Image search: {hints.get('status', 'unavailable')} "
+                             f"({hints.get('pages', 0)} pages). Images are checked when answering.")
         _update(
             document_id,
             status="complete",

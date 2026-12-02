@@ -1,12 +1,12 @@
-# Local PDF inference: Phase Four
+# Local PDF inference: Phase Five
 
 This branch adds PDF layout/OCR extraction, table-row preservation, persistent source provenance, local text/vision inference, and regression tests.
 
 ## Status
 
-The final software suite passed 750 tests. Phase Four exercised 60 development questions with source filters and across the combined corpus: all 120 responses passed content review and source/image provenance checks, with 50 supported answers and 10 appropriate abstentions per mode. Twelve real-model controls, 24 retrieval restart checks and checker outage/recovery also passed. See the [grounding report](PHASE4_GROUNDING_REPORT.md) for the repaired failures and evidence limits. Historical Phase Three reports retain their original failures.
+Phase Five freshly ingested all five PDFs: 188 pages, 745 chunks, 97 tables and 147 visual search hints. Its original blind evaluation scored 44/80 (55%) and failed acceptance. See the [integration report](PHASE5_INTEGRATION_REPORT.md) for repairs, independent controls and separately labeled known-question diagnostics. Historical reports retain their original results.
 
-Local factual answers now use exact source excerpts, checked calculations or a narrow quoted naming rule. Visual answers undergo a blind reread of original pixels. Unchecked drafts are withheld. Model support is labeled as model judgment, and local responses return no confidence or semantic-grounding score. The 40 held-out questions remain unopened and unexecuted; these development results do not certify arbitrary PDFs or production readiness.
+Local factual answers use exact source excerpts, checked calculations or a narrow quoted naming rule. Visual answers undergo a separate reread of original pixels. Unchecked drafts are withheld. Model support is labeled as model judgment, and local responses return no confidence or semantic-grounding score. Model checks can still accept wrong evidence or reject correct evidence; these results do not certify arbitrary PDFs or production readiness.
 
 ## Run locally
 
@@ -27,18 +27,18 @@ $env:OLLAMA_HOST = '127.0.0.1:11435'
 ollama pull qwen3-vl:4b-instruct
 ```
 
-Copy .env.example to .env and set LOCAL_INFERENCE_ENABLED=true, LOCAL_INFERENCE_URL=http://127.0.0.1:11435 and LOCAL_INFERENCE_MODEL=qwen3-vl:4b-instruct. Keep LOCAL_GROUNDING_ENABLED=true. The tested memory profile uses LOCAL_INFERENCE_BATCH_SIZE=64 and LOCAL_INFERENCE_GPU_LAYERS=32 with context 8192; generation and verification share it. DENSE_FETCH_K defaults to 128 after a reproduced recall failure with 20 candidates. Explicit overrides are supported; GPU layers 0 selects CPU but full CPU performance has not been accepted. Then start the app:
+Use `./scripts/run_local.ps1` for the isolated local showcase profile (37 GPU layers, batch 16, context 8192). Generation and verification share that profile. DENSE_FETCH_K defaults to 128 after a reproduced recall failure with 20 candidates. The conservative library defaults remain 32 GPU layers and batch 64. GPU layers 0 selects CPU, whose full performance has not been accepted. For manual configuration, copy .env.example to .env, enable LOCAL_INFERENCE_ENABLED and LOCAL_GROUNDING_ENABLED, and set the local URL/model above. Then start the app:
 
 ```powershell
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 9829
+./scripts/run_local.ps1
 ```
 
 Upload PDFs through the local application. The recorded machine used a 6 GB RTX 3060 Laptop GPU, CUDA 12 backend and memory-mapped weights; hardware/runtime compatibility must be checked on a different machine. The model must perform a successful request: a healthy tags endpoint alone is not proof of inference.
 
 ## Validation and excluded local data
 
-Run the portable software suite with `python -m pytest -q`; pytest.ini restricts discovery to tests/. Executable corpus probes under evals/ run separately. The evals/pdf_phase1 through pdf_phase4 helpers reference machine-local corpus paths, frozen evaluation data and recorded artifacts. Those files are intentionally excluded from this publication, so corpus replay/seal validation requires the original local workspace. Phase Four's local seal check is `python evals/pdf_phase4/validate.py --current`. Some historical reports contain absolute local evidence links; those are execution records, not hosted GitHub assets.
+Run the portable software suite with `python -m pytest -q`; pytest.ini restricts discovery to tests/. Executable corpus probes under evals/ run separately and require machine-local corpus paths, frozen evaluation data and recorded artifacts. These are intentionally excluded from publication. Use `python evals/pdf_phase5/history.py` for earlier historical integrity checks; Phase Four's `--current` check belongs to its historical source, not the modified branch. Some historical reports contain absolute local evidence links; those are execution records, not hosted GitHub assets.
 
-No PDFs, question datasets (including held-out labels), model weights, OCR caches, databases, credentials or runtime identity files are included. Historical reports and helpers are retained to describe the work; unsuccessful intermediate attempts remain local. The 40 held-out questions have not been executed.
+No PDFs, question datasets (including original held-out labels), model weights, OCR caches, databases, credentials or runtime identity files are included. Historical reports and helpers are retained to describe the work; unsuccessful intermediate attempts remain local. Original blind responses are sealed and never replaced by tuned results.
 
-Next acceptance work is [Phase Five integration and showcase testing](PHASE5_LOCAL_PDF_PROMPT.md): fresh uploads, lifecycle/failure paths, clearer excerpts and full held-out acceptance after a freeze. Current image requests can take about a minute and system RAM can be tight. Performance and resource acceptance remain open; a responsive tags endpoint is never treated as evidence of successful generation.
+The [showcase guide](PHASE5_SHOWCASE_GUIDE.md) explains setup and demonstrations. Further acceptance requires a newly frozen, genuinely unseen evaluation after remediation. Previously exposed questions provide regression diagnostics only. System RAM can be tight; a responsive tags endpoint is never treated as evidence of successful generation.

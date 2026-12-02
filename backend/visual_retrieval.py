@@ -7,8 +7,53 @@ from backend.settings import DATA_DIR
 from backend.schemas import SearchResult
 
 
+def _cover_results(query,source,limit,side):
+    """An explicit cover request is a page constraint, not a caption guess."""
+    from backend.ingestion import list_document_statuses
+    path=DATA_DIR/'visual_index.json'
+    hints=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else []
+    query_terms=set(re.findall(r'\w{3,}',query.casefold()))
+    candidates=[]
+    root=(DATA_DIR/'pdf_assets/v2').resolve()
+    for document in list_document_statuses():
+        if document['status']!='complete' or source and document['filename']!=source:continue
+        summary=document.get('extraction_summary') or {}
+        count=summary.get('page_count')
+        if type(count) is not int or count<1:continue
+        manifest_path=Path(summary.get('manifest_path','')).resolve()
+        if not manifest_path.is_relative_to(root) or not manifest_path.is_file():continue
+        number=1 if side=='front' else count
+        page_path=manifest_path.parent/f'page-{number}.json'
+        if not page_path.is_file():continue
+        page=json.loads(page_path.read_text(encoding='utf-8'))
+        manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
+        title={t for t in re.findall(r'\w{3,}',document['filename'].casefold())
+               if t.isalpha() and t not in ('pdf','class','book','the')}
+        title_score=len(title & query_terms)/max(1,len(title))
+        hint=' '.join(r.get('description','')for r in hints if
+            r['metadata'].get('document_id')==document['document_id'] and r['metadata'].get('page')==number)
+        content_score=len(query_terms & set(re.findall(r'\w{3,}',hint.casefold())))
+        meta=dict(document_id=document['document_id'],document_sha256=manifest['document_sha256'],
+            page=number,source=document['filename'],chunk=f'visual-page-{number}',content_type='visual_page',
+            page_asset=page['page_asset'],evidence_path=str(page_path),pdf_summary=json.dumps(summary),
+            extraction_version=2,potential_math_layout=page.get('potential_math_layout',False),
+            visual_retrieval='explicit_'+side+'_cover_page')
+        value=SearchResult(text=page['normalized_native_text'] or 'Inspect the original cover image.',
+            source=document['filename'],page=number,score=1,metadata=meta)
+        candidates.append((title_score,content_score,value))
+    if not candidates:return []
+    best=max(c[0]for c in candidates)
+    if not source:
+        if best==0 and len(candidates)>1:return []
+        candidates=[c for c in candidates if c[0]==best]
+    candidates.sort(key=lambda item:(-item[1],item[2].source))
+    return [c[2]for c in candidates[:limit]]
+
+
 def enrich_results(query,results,source,limit):
-    from backend.local_inference import visual_question
+    from backend.local_inference import visual_question,cover_request
+    side=cover_request(query)
+    if side:return _cover_results(query,source,limit,side)
     path=DATA_DIR/'visual_index.json'
     if not visual_question(query) or not path.is_file():return results
     records=json.loads(path.read_text(encoding='utf-8'))

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from backend.ingestion import (
     safe_upload_name,
     delete_document,
+    delete_idle_document,
     find_active_duplicate,
     get_document_status,
     list_document_statuses,
@@ -147,24 +148,8 @@ class DeleteResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 async def _save_upload(upload: UploadFile, dest: Path) -> str:
-    import hashlib
-
-    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
-    written = 0
-    hasher = hashlib.sha256()
-    with dest.open("wb") as fh:
-        while chunk := await upload.read(1024 * 1024):
-            written += len(chunk)
-            if written > max_bytes:
-                dest.unlink(missing_ok=True)
-                raise APIError(
-                    code="FILE_TOO_LARGE",
-                    message=f"File exceeds the {MAX_UPLOAD_MB} MB limit.",
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                )
-            hasher.update(chunk)
-            fh.write(chunk)
-    return hasher.hexdigest()
+    from backend.uploads import save_upload
+    return await save_upload(upload, dest, MAX_UPLOAD_MB)
 
 
 def _extract_retrieved_chunks(
@@ -555,7 +540,7 @@ async def get_document_v1(document_id: str) -> DocumentDetailResponse:
 
 @router.delete("/documents/{document_id}", response_model=DeleteResponse)
 async def delete_document_v1(document_id: str) -> DeleteResponse:
-    result = delete_document(document_id)
+    result = delete_idle_document(document_id)
     if not result:
         raise DocumentNotFoundError(document_id)
     return DeleteResponse(**result)

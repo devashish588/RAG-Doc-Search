@@ -19,6 +19,7 @@ from backend.circuit_breaker import get_circuit_breaker
 from backend.ingestion import (
     safe_upload_name,
     delete_document,
+    delete_idle_document,
     find_active_duplicate,
     get_document_status,
     list_document_statuses,
@@ -173,23 +174,8 @@ def metrics():
 # ---------------------------------------------------------------------------
 
 async def _save_upload(upload: UploadFile, dest: Path) -> str:
-    import hashlib
-
-    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
-    written = 0
-    hasher = hashlib.sha256()
-    with dest.open("wb") as fh:
-        while chunk := await upload.read(1024 * 1024):
-            written += len(chunk)
-            if written > max_bytes:
-                dest.unlink(missing_ok=True)
-                raise HTTPException(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail=f"File exceeds the {MAX_UPLOAD_MB} MB limit.",
-                )
-            hasher.update(chunk)
-            fh.write(chunk)
-    return hasher.hexdigest()
+    from backend.uploads import save_upload
+    return await save_upload(upload, dest, MAX_UPLOAD_MB)
 
 
 # ---------------------------------------------------------------------------
@@ -229,7 +215,7 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
         dest.unlink(missing_ok=True)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Document already being indexed: '{duplicate['filename']}'.",
+            detail=f"Identical document already uploaded: '{duplicate['filename']}'. Delete it first to re-upload.",
         )
 
     register_document(document_id=doc_id, filename=name, stored_path=dest, content_hash=content_hash)
@@ -264,7 +250,7 @@ def document_status(document_id: str) -> DocumentStatus:
 
 @app.delete("/documents/{document_id}", response_model=DeleteResponse)
 def delete_document_endpoint(document_id: str) -> DeleteResponse:
-    result = delete_document(document_id)
+    result = delete_idle_document(document_id)
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
     return DeleteResponse(**result)

@@ -45,6 +45,27 @@ def test_memory_profile_is_bounded_and_shared():
     assert options['num_batch']==64 and options['num_gpu']==32 and options['num_ctx']==8192
 
 
+def test_ingestion_releases_only_an_idle_project_model(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(local,'rpc',lambda *a,**k:calls.append((a,k)))
+    assert local.release_idle_model()
+    assert calls[0][0]==('/api/generate',{'model':local.model_name(),'keep_alive':0})
+    local._LOCK.acquire()
+    try:
+        assert not local.release_idle_model()
+    finally:
+        local._LOCK.release()
+    assert len(calls)==1
+
+
+def test_release_outage_never_prevents_document_extraction(monkeypatch):
+    def fail(*a,**k):raise OSError('offline')
+    monkeypatch.setattr(local,'rpc',fail)
+    assert not local.release_idle_model()
+    assert local._LOCK.acquire(blocking=False)
+    local._LOCK.release()
+
+
 def test_memory_profile_respects_explicit_cpu_configuration(monkeypatch):
     monkeypatch.setenv('LOCAL_INFERENCE_GPU_LAYERS','0')
     monkeypatch.setenv('LOCAL_INFERENCE_BATCH_SIZE','16')
@@ -110,10 +131,43 @@ def test_no_context_never_calls_model(monkeypatch):
     assert local.answer('Question',[])['status']=='insufficient_context'
 
 
+def test_large_retrieval_pool_is_not_an_unbounded_model_prompt(monkeypatch):
+    seen=[]
+    def fake(path,payload,**kwargs):
+        seen.append(payload)
+        return response()
+    monkeypatch.setattr(local,'rpc',fake)
+    rows=[result('Lotus has fibrous roots. '+('context '*150)) for _ in range(50)]
+    value=local.answer('What roots does lotus have?',rows)
+    assert value['status']=='answered'
+    prompt=seen[0]['messages'][1]['content']
+    assert '[5]' in prompt and '[6]' not in prompt
+    assert value['inference']['input_limits']['omitted_context_indexes']==list(range(6,51))
+
+
+def test_model_cannot_cite_a_context_omitted_from_its_input(monkeypatch):
+    monkeypatch.setattr(local,'rpc',lambda *a,**k:response(citations=[50]))
+    assert local.answer('What roots does lotus have?',[result() for _ in range(50)])['status']=='failed'
+
+
+def test_unicode_question_that_leaves_no_source_budget_fails_before_rpc(monkeypatch):
+    monkeypatch.setattr(local,'rpc',lambda *a,**k:pytest.fail('Over-budget prompt must not reach the model'))
+    value=local.answer('\U0001f600'*2000,[result()])
+    assert value['status']=='failed' and 'budget' in value['answer'].lower()
+
+
 def test_model_abstention_is_preserved(monkeypatch):
     monkeypatch.setattr(local,'rpc',lambda *a,**k:response(sufficient=False,answer='No telephone number is provided.',citations=[]))
     value=local.answer('Telephone number?',[result()])
     assert value['status']=='insufficient_context' and value['mode']=='local_abstained'
+
+
+def test_abstention_reason_cannot_smuggle_an_unchecked_fact(monkeypatch):
+    monkeypatch.setattr(local,'rpc',lambda *a,**k:response(sufficient=False,
+        answer='Not enough evidence, but the private archive code is INVENTED-99.',citations=[]))
+    value=local.answer('What is the archive code?',[result('No archive information is supplied.')])
+    assert value['status']=='insufficient_context'
+    assert 'INVENTED-99' not in value['answer']
 
 
 @pytest.mark.parametrize('change',[{'citations':[99]},{'citations':[True]},{'citations':[]},

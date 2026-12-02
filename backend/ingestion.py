@@ -96,12 +96,16 @@ def register_document(document_id: str, filename: str, stored_path: Path, conten
 
 
 def find_active_duplicate(content_hash: str | None) -> dict[str, Any] | None:
-    """Return an existing queued/processing document with the same content."""
+    """Reject identical content while queued, indexing or already searchable.
+
+    Failed records remain retryable; deleting a completed record also permits
+    an intentional re-upload. Filenames are not content identity.
+    """
     if not content_hash:
         return None
     with _LOCK:
         for record in _DOCS.values():
-            if record.get("content_hash") == content_hash and record.get("status") in {"queued", "processing"}:
+            if record.get("content_hash") == content_hash and record.get("status") in {"queued", "processing", "indexing", "complete", "indexed"}:
                 return _public(record)
     return None
 
@@ -145,6 +149,8 @@ def delete_document(document_id: str) -> dict[str, Any] | None:
 
     deleted_chunks = delete_by_document(document_id)
     _remove_from_bm25(document_id)
+    from backend.visual_ingestion import remove_hints
+    remove_hints(document_id)
     if stored_path.exists():
         stored_path.unlink(missing_ok=True)
 
@@ -154,6 +160,21 @@ def delete_document(document_id: str) -> dict[str, Any] | None:
         "deleted_chunks": deleted_chunks,
         "message": "Document deleted.",
     }
+
+
+def delete_idle_document(document_id: str) -> dict[str, Any] | None:
+    """User deletion cannot race a queued worker and leave orphaned indexes.
+
+    Queue-rejection cleanup still uses delete_document before a job is accepted.
+    Hold the registry lock through the status check and record removal.
+    """
+    from backend.api_errors import APIError
+    with _LOCK:
+        record = _DOCS.get(document_id)
+        if record and record['status'] in {'queued', 'processing', 'indexing'}:
+            raise APIError(code='DOCUMENT_BUSY', status_code=409,
+                message='Wait for indexing to finish before deleting this document.')
+        return delete_document(document_id)
 
 
 # ---------------------------------------------------------------------------

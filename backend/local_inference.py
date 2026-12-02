@@ -99,6 +99,20 @@ def health():
         return {'enabled':True,'model':model_name(),'state':'unavailable','error':str(exc)[:200]}
 
 
+def release_idle_model():
+    """Free project model RAM before OCR without interrupting an active call."""
+    if not enabled() or not _LOCK.acquire(blocking=False):
+        return False
+    try:
+        rpc('/api/generate', {'model':model_name(), 'keep_alive':0}, timeout=10)
+        return True
+    except Exception:
+        log.warning('Could not release idle local model before ingestion', exc_info=True)
+        return False
+    finally:
+        _LOCK.release()
+
+
 def calculate(expression):
     """Bounded exact arithmetic, including GCD/LCM. No dynamic Python execution."""
     tree=ast.parse(expression,mode='eval')
@@ -140,8 +154,13 @@ def safe_asset(value):
     return path
 
 
+def cover_request(query):
+    match=re.search(r'\b(front|back)[ -]?cover\b',query,re.I)
+    return match.group(1).lower() if match else None
+
+
 def visual_question(query):
-    return bool(re.search(r'\b(graph|chart|plot|diagram|figure|photo|photograph|picture|image|pictured|shown|illustration|drawing|sketch|construction)\b',query,re.I))
+    return bool(cover_request(query) or re.search(r'\b(graph|chart|plot|diagram|figure|photo|photograph|picture|image|pictured|shown|illustration|drawing|sketch|construction)\b',query,re.I))
 
 
 def needs_images(query,results):
@@ -178,7 +197,11 @@ def _evidence_images(query,results):
                 candidates=[r for r in page.get('regions',[]) if r['kind']=='vector' and
                     (any(word in r.get('native_text','').lower() for word in ('axis','graph','legend')) or
                      segment and all(re.search(r'\b'+letter+r'\b',r.get('native_text','')) for letter in segment[1]))]
-            if candidates:
+            if cover_request(query):
+                # A cover's requested position is relative to the whole page,
+                # not whichever embedded illustration happens to be largest.
+                choices=[(value,[0,0,page['width'],page['height']])]
+            elif candidates:
                 terms=set(re.findall(r'\w{3,}',query.lower()))
                 def relevance(region):
                     words=set(re.findall(r'\w{3,}',str(region.get('native_text',''))+' '+str(region.get('headers',''))+' '+str(region.get('rows',''))))
@@ -273,6 +296,52 @@ def _printed_result_unit(query,value,premises):
     return (next(iter(units)) if len(units)==1 else None),('supported' if len(units)==1 else 'ambiguous' if units else 'not_found'),[m[0] for m in matches]
 
 
+def source_window(query,text,limit=900):
+    """Retrieve an exact local window, preserving relevant details after a preface."""
+    if len(text)<=limit:return text
+    terms=set(re.findall(r'\w{3,}',query.casefold()))-{
+        'the','what','which','this','that','does','from','with','how','according','give','find'}
+    matches=[m for m in re.finditer(r'\w{3,}',text.casefold()) if m.group() in terms]
+    if not matches:return text[:limit]
+    frequencies={term:sum(m.group()==term for m in matches) for term in terms}
+    starts={0}
+    for match in matches:
+        start=max(0,min(len(text)-limit,match.start()-220))
+        boundary=text.rfind('\n',max(0,start-100),start+1)
+        if boundary>=0:start=boundary+1
+        starts.add(start)
+    def rank(start):
+        words=set(re.findall(r'\w{3,}',text[start:start+limit].casefold()))
+        return sum(1/frequencies[t] for t in terms & words if frequencies[t]),-start
+    start=max(starts,key=rank)
+    return text[start:start+limit]
+
+
+def _generation_context(query,results,image_labels):
+    """Bound local draft input independently of the retrieval candidate count.
+
+    Original result indexes remain stable for source/image proofs. The full
+    retrieved corpus is still available to the separate bounded checker.
+    """
+    budget=7500-len((SYSTEM+query+image_labels).encode('utf-8'))-256
+    if budget<128:
+        raise InferenceError('Question exceeds the local input budget; shorten the question to leave room for source evidence')
+    fragments=[];included=[];truncated=[]
+    for index,result in enumerate(results[:5],1):
+        header=f'[{index}] {result.source}, physical page {result.page}:\n'
+        available=budget-len(header.encode('utf-8'))-2
+        if available<32:break
+        text=source_window(query,result.text).encode('utf-8')[:available].decode('utf-8',errors='ignore')
+        if not text.strip():continue
+        fragment=header+text
+        fragments.append(fragment);included.append(index)
+        if len(text)<len(result.text):truncated.append(index)
+        budget-=len(fragment.encode('utf-8'))+2
+    if not included:
+        raise InferenceError('Source evidence exceeds the local input budget; shorten the question')
+    return '\n\n'.join(fragments),included,truncated
+
+
 def answer(query,results):
     start=time.monotonic()
     info={'model':model_name(),'provider':'ollama_local','grounding_status':'not_semantically_verified'}
@@ -280,21 +349,28 @@ def answer(query,results):
         return {'answer':'No relevant source evidence was retrieved.','mode':'local_abstained','status':'insufficient_context','inference':info}
     acquired=False
     try:
-        images,refs=_evidence_images(query,results)
+        images,refs=_evidence_images(query,results[:5])
         info['input_limits']={'context_tokens':8192,'text_chars_per_result':900,'attached_images':len(images),
                               'truncated_context_indexes':[i for i,r in enumerate(results,1) if len(r.text)>900]}
         symbolic=bool(re.search(r'\bformula\b',query,re.I))
         numeric=not symbolic and bool(re.search(r'\b(calculate|compute|evaluate|hcf|gcd|lcm|raised|power|sum|difference|product|quotient|total|ratio|average|percentage)\b',query,re.I))
         if re.search(r'\b(called|base|index|exponent)\b',query,re.I) and not re.search(r'\b(value|calculate|compute)\b',query,re.I):numeric=False
-        image_only=bool(refs) and not numeric and bool(re.search(r'\b(graph|plot|histogram|figure|diagram|photo|photograph|picture|animal|image|pictured)\b',query,re.I))
+        image_only=bool(refs) and not numeric and bool(cover_request(query) or re.search(r'\b(graph|plot|histogram|figure|diagram|photo|photograph|picture|animal|image|pictured)\b',query,re.I))
         info['evidence_mode']='image_only' if image_only else 'mixed_text_images' if refs else 'text'
-        context='\n\n'.join(f'[{i}] {r.source}, physical page {r.page}:\n{r.text[:900]}' for i,r in enumerate(results,1))
         image_labels='\n'.join(f'Image {i} is context [{r["context_index"]}], {r["source"]}, page {r["page"]}.' for i,r in enumerate(refs,1))
+        context,included,truncated=_generation_context(query,results,image_labels)
+        allowed_contexts=set(included)|{ref['context_index']for ref in refs}
+        info['input_limits'].update(max_generation_contexts=5,generation_context_indexes=sorted(allowed_contexts),
+            omitted_context_indexes=[i for i in range(1,len(results)+1) if i not in allowed_contexts],
+            truncated_context_indexes=truncated,generation_text_budget_bytes=7500)
         user={'role':'user','content':f'SOURCE EVIDENCE:\n{context}\n{image_labels}\nQUESTION: {query}'}
         if re.search(r'\b(contrast|compare|both)\b',query,re.I):
             user['content']+='\nAnswer each requested part from its supporting context; the comparison need not be printed verbatim in the PDF.'
         if images:user['images']=images
         if image_only:
+            allowed_contexts={ref['context_index']for ref in refs}
+            info['input_limits']['generation_context_indexes']=sorted(allowed_contexts)
+            info['input_limits']['omitted_context_indexes']=[i for i in range(1,len(results)+1) if i not in allowed_contexts]
             user['content']=query
             if re.search(r'\b(figure|diagram)\b',query,re.I) and not re.search(r'\b(graph|plot|animal|photo|picture)\b',query,re.I):
                 labels='\n'.join(ref['region_text'] for ref in refs if ref.get('region_text'))
@@ -312,8 +388,8 @@ def answer(query,results):
             'stream':False,'think':False,'format':visual_schema if image_only else dict(SCHEMA,properties=dict(SCHEMA['properties'],
                 calculation={'type':'string','enum':['']} if not numeric else SCHEMA['properties']['calculation'],
                 explanation=SCHEMA['properties']['explanation'] if re.search(r'\b(explain|classify|whether|justify)\b',query,re.I) else {'type':'string','enum':['']},
-                citations={'type':'array','items':{'type':'integer','enum':list(range(1,len(results)+1))}},
-                basis={'type':'string','enum':['text']+(['visual'] if refs else [])+(['calculation'] if numeric else [])})),'keep_alive':'30m',
+                citations={'type':'array','items':{'type':'integer','enum':sorted(allowed_contexts)}},
+                basis={'type':'string','enum':['text']+(['visual'] if refs and visual_question(query) else [])+(['calculation'] if numeric else [])})),'keep_alive':'30m',
             'options':inference_options()},
             timeout=float(os.getenv('LOCAL_INFERENCE_TIMEOUT','180')))
         if not data.get('done') or data.get('done_reason')=='length':
@@ -331,17 +407,17 @@ def answer(query,results):
                     transport=data.get('_local_transport'),
                     timings={k:data.get(k) for k in ('total_duration','load_duration','prompt_eval_count','eval_count','eval_duration')})
         if not output['sufficient']:
-            reason=output['answer'].strip()
-            if not reason or re.fullmatch(r'(?:sufficient\s*=\s*false|missing|not specified)',reason,re.I):
-                info['model_abstention']=reason
-                reason='The retrieved PDF evidence does not provide the requested information.'
-            return dict(answer=reason,mode='local_abstained',status='insufficient_context',inference=info)
+            info['model_abstention']=output['answer'].strip()
+            return dict(answer='The retrieved PDF evidence does not provide enough support to answer this question.',
+                mode='local_abstained',status='insufficient_context',inference=info)
         if not cited or not output['answer'].strip():raise InferenceError('An answered response requires evidence citations and nonempty text')
         basis=output.get('basis')
         if basis not in ('text','visual','calculation'):raise InferenceError('Unsupported answer basis')
         if basis=='visual' and not refs:raise InferenceError('Visual answer supplied without an image')
         if basis=='visual' and not (set(cited)&{ref['context_index'] for ref in refs}):
             raise InferenceError('Visual answer does not cite an attached image')
+        if any(i not in allowed_contexts for i in cited):
+            raise InferenceError('Model cited a context omitted from its bounded input')
         text=re.sub(r'\[\d+\]','',output['answer']).strip()
         original_inputs=re.search(r'\b(lcm|gcd|hcf)\s+of\s+(-?\d+(?:\s*(?:,|and)\s*-?\d+){1,9})',query,re.I)
         original_expression=_requested_power(query) if numeric else None

@@ -32,6 +32,19 @@ function isRetryable(status) {
   return status === 502 || status === 503 || status === 504;
 }
 
+function errorMessage(body, status) {
+  if (typeof body?.error?.message === 'string') return body.error.message;
+  if (Array.isArray(body?.detail)) {
+    const labels = {question:'Question', top_k_dense:'Top results', top_k_sparse:'Top results',
+      top_k_fused:'Top results', top_k_final:'Final k', retrieval_mode:'Retrieval mode', source:'Source'};
+    return [...new Set(body.detail.map(item => {
+      const key = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : '';
+      return (labels[key] || 'Request') + ': ' + (item.msg || 'Invalid value');
+    }))].join('; ');
+  }
+  return typeof body?.detail === 'string' ? body.detail : 'Request failed (' + status + ')';
+}
+
 async function api(path, options, attempt = 1, maxRetries = MAX_RETRIES) {
   let res, body;
   try {
@@ -53,7 +66,7 @@ async function api(path, options, attempt = 1, maxRetries = MAX_RETRIES) {
     const retryAfter = res.headers.get('Retry-After') || '';
     throw new Error('Too many requests. ' + (retryAfter ? 'Retry after ' + retryAfter + 's.' : 'Please wait and try again.'));
   }
-  if (!res.ok) throw new Error(body?.error?.message || body?.detail || 'Request failed (' + res.status + ')');
+  if (!res.ok) throw new Error(errorMessage(body, res.status));
   return body;
 }
 
@@ -101,7 +114,8 @@ function renderDocs(docs) {
       progressBar +
       '<div class="muted" style="margin-top:4px;">' + esc(doc.message) + '</div>' +
       '<div style="margin-top:8px">' +
-        '<button class="danger" data-delete-id="' + esc(doc.document_id) + '" data-filename="' + esc(doc.filename) + '">Delete</button>' +
+        '<button class="danger" ' + (IN_PROGRESS.has(doc.status) ? 'disabled title="Wait for indexing to finish" ' : '') +
+          'data-delete-id="' + esc(doc.document_id) + '" data-filename="' + esc(doc.filename) + '">Delete</button>' +
       '</div>' +
       (doc.error ? '<div class="fail" style="margin-top:8px">' + esc(doc.error) + '</div>' : '');
     docsBox.appendChild(el);
@@ -115,7 +129,16 @@ function renderDocs(docs) {
   if (selected && sources.has(selected)) sourceSelect.value = selected;
 }
 
-function renderConfidence(conf) {
+function renderConfidence(conf, inference) {
+  if (inference) {
+    const state = inference.grounding_status;
+    confidenceBox.textContent = state === 'source_rule_checked'
+      ? 'Source rule checked. See the quoted premises below.'
+      : state === 'model_checked'
+      ? 'Local model checked the source evidence. This is not a confidence score.'
+      : 'No checked factual answer. See the answer status above.';
+    return;
+  }
   if (!conf) { confidenceBox.innerHTML = '<div class="muted">' + DASH + '</div>'; return; }
   const level = String(conf.level || 'unknown');
   const color = level === 'high' ? 'ok' : level === 'medium' ? '' : 'fail';
@@ -132,7 +155,8 @@ function renderConfidence(conf) {
 
 function renderAnswer(data) {
   const notice = data.inference
-    ? (data.status === 'failed' ? (data.answer_mode === 'grounding_failed'
+    ? (data.status === 'insufficient_context' ? 'Not enough supporting evidence in the selected documents.\n\n' :
+       data.status === 'failed' ? (data.answer_mode === 'grounding_failed'
         ? 'Evidence check failed; answer withheld.\n\n'
         : 'Local model unavailable or inference failed.\n\n') :
        'Local generated answer · ' + (data.inference.basis || 'source evidence') +
@@ -154,6 +178,10 @@ function renderChunks(data) {
     resultsBox.innerHTML = '<div class="muted">No matching chunks found.</div>';
     return;
   }
+  const diagnostics = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Retrieved passages (' + chunks.length + ')';
+  diagnostics.appendChild(summary);
   chunks.forEach((c, i) => {
     const card = document.createElement('div');
     card.className = 'result';
@@ -165,7 +193,7 @@ function renderChunks(data) {
         '<span class="pill">Score: ' + scoreStr + '</span>' +
       '</div>' +
       '<div class="result-text">' + esc(safeText(c.text)) + '</div>';
-    resultsBox.appendChild(card);
+    diagnostics.appendChild(card);
   });
   (data.inference?.grounding?.claims || []).forEach(claim => {
     const card = document.createElement('div');
@@ -185,6 +213,7 @@ function renderChunks(data) {
   const checkedImages = new Set((data.inference?.grounding?.claims || [])
     .flatMap(claim => claim.evidence || []).filter(proof => proof.image_sha256).map(proof => proof.url));
   (data.inference?.visual_evidence || []).forEach(ref => {
+    if (data.inference?.grounding_status && !checkedImages.has(ref.url)) return;
     if (checkedImages.size && !checkedImages.has(ref.url)) return;
     if (!/^\/v1\/documents\/[a-f0-9]+\/evidence\/\d+\/assets\/page-\d+(?:-(?:region|table)-\d+)?\.png$/.test(ref.url || '')) return;
     const card = document.createElement('div');
@@ -199,6 +228,7 @@ function renderChunks(data) {
     card.append(title,image);
     resultsBox.appendChild(card);
   });
+  resultsBox.appendChild(diagnostics);
 }
 
 function traceStage(label, items, meta) {
@@ -269,6 +299,7 @@ async function pollSingleDocProgress(docId) {
       : doc.filename + ' ' + doc.status + (doc.error ? ': ' + doc.error : '.');
     return;
   }
+  uploadStatus.textContent = 'Indexing is taking longer than expected. Refresh Documents to see its current status.';
 }
 
 async function deleteDoc(documentId, filename) {
@@ -308,14 +339,33 @@ $('uploadBtn').addEventListener('click', async () => {
 });
 
 async function runSearch() {
+  if ($('searchBtn').disabled) return;
   const question = queryInput.value.trim();
   const top_k    = Number($('topKInput').value || 10);
   const top_k_final = Number(topKFinalInput.value || 5);
   const mode     = modeSelect.value;
   const source   = sourceSelect.value;
   if (!question) { searchStatus.textContent = 'Type a question first.'; return; }
+  if (question.length > 2000) { searchStatus.textContent = 'Question must be 2000 characters or fewer.'; return; }
+  if (!Number.isInteger(top_k) || top_k < 1 || top_k > 50) {
+    searchStatus.textContent = 'Top results must be a whole number from 1 to 50.'; return;
+  }
+  if (!Number.isInteger(top_k_final) || top_k_final < 1 || top_k_final > 20) {
+    searchStatus.textContent = 'Final k must be a whole number from 1 to 20.'; return;
+  }
   $('searchBtn').disabled = true;
-  searchStatus.textContent = 'Searching…';
+  answerBox.textContent = 'Checking your question against the selected documents…';
+  resultsBox.innerHTML = '';
+  confidenceBox.textContent = DASH;
+  traceBox.textContent = DASH;
+  answerBox.setAttribute('aria-busy', 'true');
+  const started = Date.now();
+  searchStatus.textContent = 'Searching and checking evidence…';
+  const timer = setInterval(() => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    searchStatus.textContent = 'Searching and checking evidence… ' + seconds + 's' +
+      (seconds >= 15 ? ' · Image questions can take longer.' : '');
+  }, 1000);
   try {
     const payload = {
       question: question,
@@ -330,10 +380,10 @@ async function runSearch() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-    });
+    }, 1, 1);
     renderAnswer(d);
     renderChunks(d);
-    renderConfidence(d.confidence);
+    renderConfidence(d.confidence, d.inference);
     renderTrace(d.retrieval_trace);
     searchStatus.textContent = 'Status: ' + d.status;
   } catch (e) {
@@ -343,6 +393,8 @@ async function runSearch() {
     traceBox.innerHTML = '';
     confidenceBox.innerHTML = '';
   } finally {
+    clearInterval(timer);
+    answerBox.setAttribute('aria-busy', 'false');
     $('searchBtn').disabled = false;
   }
 }
