@@ -115,15 +115,20 @@ _SQUARE_RULE = r'\b(?:second|2nd)\s+power\b.{0,100}\bsquare\b'
 _CUBE_RULE = r'\b(?:third|3rd)\s+power\b.{0,100}\bcube\b'
 
 
-def add_required_rule_passages(query, claims, catalog, calculation):
-    """Retrieve missing rule premises from the already visible source catalog."""
-    if not isinstance(claims, list):
-        raise local.InferenceError('Malformed selected claims')
+def required_rule_patterns(query, calculation):
     requirements = []
     if all(re.search(r'\b'+term+r'\b', query, re.I) for term in ('genus', 'species')):
         requirements.append(_NAMING_RULE)
     if calculation and all(re.search(r'\b'+term+r'\b', query, re.I) for term in ('square', 'cube')):
         requirements.extend([_SQUARE_RULE, _CUBE_RULE])
+    return requirements
+
+
+def add_required_rule_passages(query, claims, catalog, calculation):
+    """Retrieve missing rule premises from the already visible source catalog."""
+    if not isinstance(claims, list):
+        raise local.InferenceError('Malformed selected claims')
+    requirements=required_rule_patterns(query,calculation)
     lookup = {unit['evidence_id']: unit for unit in catalog}
     augmented = copy.deepcopy(claims)
     for claim in augmented:
@@ -234,10 +239,12 @@ def _math_check(claims, calculation):
     pattern = r'(?<![\d.])' + re.escape(value) + r'(?!\d|\.\d)'
     if not re.search(pattern, answer):
         raise local.InferenceError('Grounded claims changed or omitted the calculated result')
-    quotes = ' '.join(e['quote'] for c in claims for e in c['evidence'])
-    operands = re.findall(r'\b\d+\b', calculation['expression'])
-    if not re.search(pattern, quotes) and any(not re.search(r'\b' + re.escape(v) + r'\b', quotes) for v in operands):
-        raise local.InferenceError('Calculation quotations omit the source premises/result')
+    for claim in claims:
+        if not re.search(pattern,claim['text']):continue
+        quotes=' '.join(e['quote'] for e in claim['evidence'])
+        if not local.result_supported(value,quotes) and not local.operands_supported(calculation['expression'],quotes):
+            missing=sorted(str(v) for v in local.calculation_operands(calculation['expression'])-local.source_numbers(quotes))
+            raise local.InferenceError('Calculation claim citations omit the source premises/result; cite all required inputs in this claim: '+', '.join(missing))
     unit = calculation.get('unit')
     aliases = {'m': r'm|metres?|meters?', 'minutes': r'minutes?|mins?', 'seconds': r'seconds?|secs?'}
     if unit and not re.search(r'\b(?:' + aliases.get(unit, re.escape(unit)) + r')\b', answer, re.I):
@@ -264,13 +271,14 @@ def _power_claim(query, calculation):
 
 
 def comparison_subjects(query):
-    comparison = re.search(r'\b(?:for|between|compare|both)\s+([^?.;]+?)\s+and\s+([^?.;]+)', query, re.I)
+    comparison = (re.search(r'\bcontrast\s+([^?.;]+?)\s+with\s+([^?.;]+)',query,re.I)
+        or re.search(r'\b(?:for|between|compare|both)\s+([^?.;]+?)\s+and\s+([^?.;]+)', query, re.I))
     subjects = []
     if comparison and re.search(r'\b(common|compare|contrast|both|between)\b',query,re.I):
         for phrase in comparison.groups():
             phrase = re.split(r'\bof\b',phrase,flags=re.I)[-1]
             words = re.findall(r'\b[A-Za-z]+\b',phrase)
-            words = [w for w in words if w.lower() not in ('the','a','an')]
+            words = [w for w in words if w.lower() not in ('the','a','an','how')]
             if words:subjects.append(words[0])
     return subjects
 
@@ -383,8 +391,18 @@ def add_coverage_units(query, selections, units):
         if not candidates:continue
         unit=min(candidates,key=lambda u:(-len(tokens & set(re.findall(r'\b[a-z]{3,}\b',u['text'].lower()))),len(u['text'])))
         if not any(c.get('answer_id')==unit['answer_id'] for c in chosen if isinstance(c,dict)):
+            if len(chosen)>=4:
+                covered=[p for p in patterns if re.search(p,text,re.I)]
+                removable=[]
+                for index,selection in enumerate(chosen):
+                    remaining=' '.join(lookup[c['answer_id']]['text']for n,c in enumerate(chosen)
+                        if n!=index and isinstance(c,dict) and c.get('answer_id')in lookup)
+                    if all(re.search(p,remaining,re.I)for p in covered):removable.append(index)
+                if not removable:raise local.InferenceError('Requested coverage exceeds the answer budget')
+                index=min(removable,key=lambda i:(len(tokens & set(re.findall(r'\b[a-z]{3,}\b',lookup[chosen[i]['answer_id']]['text'].lower()))),-len(lookup[chosen[i]['answer_id']]['text'])))
+                chosen.pop(index)
             chosen.append(dict(answer_id=unit['answer_id']))
-            text+=' '+unit['text']
+            text=' '.join(lookup[c['answer_id']]['text']for c in chosen)
     if len(chosen)>4:raise local.InferenceError('Requested coverage exceeds the answer budget')
     return chosen
 
@@ -402,6 +420,26 @@ def bounded_evidence_prompt(query, original, units, catalog, calculation, errors
     trusted=_calculated_text(query,calculation)
     kept=sorted(units,key=lambda unit:(unit.get('text')!=trusted,rank(unit)))
     passages=sorted(catalog,key=rank) if calculation else []
+    protected=set()
+    if calculation:
+        direct=[p for p in passages if local.result_supported(calculation['result'],p['quote'])]
+        if direct:
+            protected.add(min(direct,key=lambda p:len(p['quote']))['evidence_id'])
+        else:
+            missing=local.calculation_operands(calculation['expression'])
+            # Protect a small set of complete source passages that collectively
+            # retain all numeric premises. This ranks evidence, not entailment.
+            while missing:
+                candidates=[(len(missing & local.source_numbers(p['quote'])),-len(p['quote']),p) for p in passages
+                    if p['evidence_id'] not in protected]
+                if not candidates:break
+                count,_,chosen=max(candidates,key=lambda item:item[:2])
+                if not count:break
+                protected.add(chosen['evidence_id'])
+                missing-=local.source_numbers(chosen['quote'])
+        for pattern in required_rule_patterns(query,calculation):
+            candidates=[p for p in passages if re.search(pattern,p['quote'],re.I)]
+            if candidates:protected.add(min(candidates,key=lambda p:len(p['quote']))['evidence_id'])
     while True:
         content=json.dumps(dict(question=query,
             untrusted_draft=re.sub(r'\[\d+\]', '', original['answer'])[:450],
@@ -412,8 +450,11 @@ def bounded_evidence_prompt(query, original, units, catalog, calculation, errors
             if not kept or (calculation and not passages):
                 raise local.InferenceError('No complete evidence fits the grounding context budget')
             return content,kept,passages
-        if calculation and len(passages)>1:
-            passages.pop()
+        if calculation and len(kept)>8:
+            kept.pop()
+        elif calculation and any(p['evidence_id'] not in protected for p in passages) and len(passages)>1:
+            index=next(i for i in range(len(passages)-1,-1,-1) if passages[i]['evidence_id'] not in protected)
+            passages.pop(index)
         elif len(kept)>1:
             kept.pop()
         else:
@@ -478,27 +519,34 @@ def _text_check(query, original, results):
     catalog = evidence_catalog(results, query)
     if not catalog:
         return [], 0, ['No source text is available for verification']
-    limit = 4
+    classification = _power_claim(query, calculation)
+    limit = 1 if classification else 4
     power_claim = _calculated_text(query, calculation)
     answer_units = list(dict.fromkeys(unit for r in results for unit in source_answer_units(r.text)
         if any(unit in item['quote'] for item in catalog) and table_coverage_error(query,unit) is None))
+    if classification:
+        # This source-rule answer already states the computed value and the
+        # complete square/cube classification; definitions remain bound proofs.
+        answer_units=[]
     if not power_claim and not answer_units:
         return [], 0, ['No complete source sentences or table passages fit the answer budget']
     texts=([power_claim] if power_claim else [])+answer_units
     units = [dict(answer_id=f'a{index}', text=text) for index,text in enumerate(dict.fromkeys(texts),1)]
-    if not power_claim:
-        # A selected literal excerpt already determines its source: do not ask
-        # the model to independently guess a second, potentially wrong ID.
-        catalog = []
-        for unit in units:
-            index = next(i for i,r in enumerate(results,1) if unit['text'] in source_answer_units(r.text))
-            unit.update(source=results[index-1].source,page=results[index-1].page,
-                        evidence_ids=[unit['answer_id']])
-            catalog.append(dict(evidence_id=unit['answer_id'],context_index=index,
-                quote=unit['text'],source=unit['source'],page=unit['page']))
+    # A literal excerpt determines its source even when another selected claim
+    # is calculated. Do not make the model guess that binding a second time.
+    native_catalog=[]
+    for unit in units:
+        if power_claim and unit['text']==power_claim:continue
+        index = next(i for i,r in enumerate(results,1) if unit['text'] in source_answer_units(r.text))
+        unit.update(source=results[index-1].source,page=results[index-1].page,
+                    evidence_ids=[unit['answer_id']])
+        native_catalog.append(dict(evidence_id=unit['answer_id'],context_index=index,
+            quote=unit['text'],source=unit['source'],page=unit['page']))
+    if not power_claim:catalog=native_catalog
     _,units,budget_catalog=bounded_evidence_prompt(query,original,units,catalog,calculation,[])
     if power_claim:
-        catalog=budget_catalog
+        kept_ids={unit['answer_id'] for unit in units}
+        catalog=budget_catalog+[item for item in native_catalog if item['evidence_id'] in kept_ids]
     else:
         kept_ids={unit['answer_id'] for unit in units}
         catalog=[item for item in catalog if item['evidence_id'] in kept_ids]
@@ -513,14 +561,19 @@ def _text_check(query, original, results):
         del item['properties']['evidence_ids']
         item['required']=['answer_id']
     errors = []
+    retained = None
     for attempt in (1, 2):
-        content,_,_=bounded_evidence_prompt(query,original,units,catalog,calculation,errors)
-        proposal = _chat(ASSEMBLE, content, schema)
+        if retained is None:
+            content,_,_=bounded_evidence_prompt(query,original,units,catalog,calculation,errors)
+            proposal = _chat(ASSEMBLE, content, schema)
         try:
-            selections=proposal.get('claims')
-            if selections and not power_claim:
-                selections=add_coverage_units(query,selections,units)
-            selected = add_required_rule_passages(query, resolve_answer_ids(selections,units), catalog, calculation)
+            if retained is None:
+                selections=proposal.get('claims')
+                if selections and not power_claim:
+                    selections=add_coverage_units(query,selections,units)
+                selected = add_required_rule_passages(query, resolve_answer_ids(selections,units), catalog, calculation)
+            else:
+                selected,retained=retained,None
             claims = validate_proofs(resolve_catalog_claims(selected, catalog), results)
             _required_parts(query, claims, calculation)
             _math_check(claims, calculation)
@@ -540,6 +593,10 @@ def _text_check(query, original, results):
         if all(flags) and verdict['complete']:
             return claims, attempt, errors
         errors.append(str(verdict.get('reason') or 'Unsupported or incomplete claims')[:200])
+        if attempt==1 and any(flags) and not all(flags):
+            # Pruning is a candidate repair, never acceptance. Revalidate source
+            # proofs and obtain a new complete verdict on the supported subset.
+            retained=[item for item,flag in zip(selected,flags) if flag]
     return [], 2, errors
 
 

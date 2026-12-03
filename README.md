@@ -4,6 +4,8 @@ A Retrieval-Augmented Generation system combining dense semantic retrieval, BM25
 
 > Local PDF text/vision support: [setup and demonstration](docs/PHASE5_SHOWCASE_GUIDE.md), [Phase Five integration report](docs/PHASE5_INTEGRATION_REPORT.md), and [implementation prompt](docs/PHASE5_LOCAL_PDF_PROMPT.md). Fresh ingestion of all five PDFs succeeded. The original blind evaluation scored 44/80 (55%) and failed showcase acceptance. Subsequent fixes and known-question diagnostics are reported separately; passing software tests does not establish answer accuracy.
 
+> Phase Six: [accuracy report](docs/PHASE6_ACCURACY_REPORT.md) and [implementation prompt](docs/PHASE6_ACCURACY_PROMPT.md). Software: 821 tests passed. Exposed questions: 72.5%; new prospective questions: 65%, including incorrect responses and calculation failures. Accuracy acceptance remains failed.
+
 ---
 
 ## Table of Contents

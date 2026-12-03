@@ -1,8 +1,10 @@
-# Local PDF inference: Phase Five
+# Local PDF inference: Phase Six
 
 This branch adds PDF layout/OCR extraction, table-row preservation, persistent source provenance, local text/vision inference, and regression tests.
 
 ## Status
+
+Phase Six software passed 821 tests. Exposed-question accuracy is 72.5%; new prospective accuracy is 65%, including incorrect answers and runtime failures. Accuracy acceptance remains failed. See the [accuracy report](PHASE6_ACCURACY_REPORT.md) and [implementation prompt](PHASE6_ACCURACY_PROMPT.md).
 
 Phase Five freshly ingested all five PDFs: 188 pages, 745 chunks, 97 tables and 147 visual search hints. Its original blind evaluation scored 44/80 (55%) and failed acceptance. See the [integration report](PHASE5_INTEGRATION_REPORT.md) for repairs, independent controls and separately labeled known-question diagnostics. Historical reports retain their original results.
 
