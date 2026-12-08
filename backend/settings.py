@@ -132,6 +132,11 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 GROQ_API_KEY  = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL    = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+# Tokens-per-minute budget to pace outgoing requests against, so the app stays
+# under the limit instead of discovering it via 429s. This is account/model
+# specific — check the actual limit on your Groq console (Settings > Limits)
+# and set GROQ_TPM_LIMIT to match; the default here is a conservative guess.
+GROQ_TPM_LIMIT = int(os.getenv("GROQ_TPM_LIMIT", "8000"))
 
 # When LLM_PROVIDER is unset, follow the key that is actually configured:
 # a .env with only GROQ_API_KEY used to default to "openrouter", find no key,

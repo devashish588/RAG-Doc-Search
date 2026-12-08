@@ -2,12 +2,14 @@ import json
 import logging
 import re
 import socket
+import threading
 import time
+from functools import lru_cache
 from urllib import error, request
 
 from backend.circuit_breaker import get_circuit_breaker
 from backend.schemas import SearchResult
-from backend.settings import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER
+from backend.settings import GROQ_TPM_LIMIT, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER
 
 log = logging.getLogger(__name__)
 _diag = logging.getLogger("rag.llm.diag")
@@ -15,6 +17,48 @@ _diag = logging.getLogger("rag.llm.diag")
 # Cloudflare blocks requests with no User-Agent or default Python-urllib signature.
 # ponytail: minimal User-Agent to pass Cloudflare bot detection.
 _USER_AGENT = "RAGDocSearch/1.0"
+
+
+class _TokenBucket:
+    """Paces calls against a tokens-per-minute budget proactively, so the app
+    stays under a provider's rate limit instead of discovering it via 429s."""
+
+    def __init__(self, capacity_per_minute: float):
+        self._rate = capacity_per_minute / 60.0
+        self._tokens = capacity_per_minute
+        self._capacity = capacity_per_minute
+        self._last = time.monotonic()
+        self._lock = threading.Lock()
+
+    def acquire(self, estimated_tokens: float) -> float:
+        """Blocks until estimated_tokens of budget is available. Returns the
+        seconds actually waited (0 if the budget already covered it)."""
+        waited = 0.0
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                self._tokens = min(self._capacity, self._tokens + (now - self._last) * self._rate)
+                self._last = now
+                if self._tokens >= estimated_tokens:
+                    self._tokens -= estimated_tokens
+                    return waited
+                sleep_for = (estimated_tokens - self._tokens) / self._rate
+            time.sleep(sleep_for)
+            waited += sleep_for
+
+
+@lru_cache(maxsize=1)
+def _rate_limiter() -> _TokenBucket:
+    return _TokenBucket(GROQ_TPM_LIMIT)
+
+
+def _estimate_request_tokens(payload: dict) -> int:
+    """Rough prompt-token estimate (4 chars/token) plus a representative
+    completion size. Observed completions with reasoning_effort="low" run
+    well under max_tokens (tens to low hundreds), so using the configured
+    max_tokens here would pace far more conservatively than actually needed."""
+    prompt_chars = sum(len(m.get("content", "")) for m in payload.get("messages", []))
+    return max(1, prompt_chars // 4) + 150
 
 
 def llm_available() -> bool:
@@ -154,6 +198,10 @@ def generate_answer(query: str, results: list[SearchResult], *, system_prompt: s
         # requests fit under the provider's tokens-per-minute limit.
         **({"reasoning_effort": "low"} if LLM_PROVIDER == "groq" else {}),
     }
+    if LLM_PROVIDER == "groq":
+        waited = _rate_limiter().acquire(_estimate_request_tokens(payload))
+        if waited:
+            _diag.info("llm_rate_limit_paced: provider=groq waited_seconds=%.2f", waited)
     req = request.Request(
         f"{LLM_BASE_URL}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
