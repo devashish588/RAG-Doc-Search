@@ -446,6 +446,7 @@ def _ask_v1_sync(request: AskRequest) -> AskResponse:
         reranker_results=reranker_results,
         grounding_ratio=g_metrics.get("grounding_ratio", 0.0),
         retrieval_mode=request.retrieval_mode,
+        answer_mode=search_res.answer_mode,
     )
 
     schema_citations = _build_citations_from_verification(verification_output)
