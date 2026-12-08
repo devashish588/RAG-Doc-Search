@@ -1,0 +1,14 @@
+{
+  "version": "phase1-v1",
+  "frozen_at_utc": "2026-11-30T08:44:45.414733+00:00",
+  "development_sha256": "ca7ed3a59c5495e35f9883d906cb603e3581f4956cf6554525da22a2b6fb1005",
+  "held_out_sha256": "9df8d8f4c270794095a478575fef5697cf3ef4d86820a4b45b9bf8fe3b3fec4f",
+  "split_manifest_sha256": "bf53bb64c649767bcb56b211bdd616529146be6b3cd288a050621c14e5cb7fc9",
+  "rubric_sha256": "156b26c800623d00e30a8881186bd21f11a02473fcb115678e6561f2863bb911",
+  "source_review": "All 38 referenced physical pages inspected in evidence sheets 01\u201310; all 188 pages structurally audited and contact-sheet inspected.",
+  "held_out_executed": false,
+  "counts": {
+    "development": 60,
+    "held_out": 40
+  }
+}

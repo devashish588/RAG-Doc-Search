@@ -3,6 +3,7 @@
 Implements the BaseChunker interface with fixed, recursive, and semantic strategies.
 """
 import hashlib
+import json
 import logging
 import re
 from abc import ABC
@@ -15,6 +16,30 @@ from backend.interfaces import BaseChunker
 from backend.models import Chunk
 
 log = logging.getLogger(__name__)
+
+
+def _highlight_boxes_for_span(line_boxes_json: str | None, start: int, end: int) -> str | None:
+    """Line-level bboxes (fractions 0..1 of the page) overlapping [start, end)
+    of the page text this chunk was split from. Returns a JSON list, or None
+    if unavailable — callers must degrade to showing the page with no
+    highlight, not fail."""
+    if not line_boxes_json:
+        return None
+    try:
+        records = json.loads(line_boxes_json)
+    except (TypeError, ValueError):
+        return None
+    boxes = [r['bbox'] for r in records if r['start'] < end and r['end'] > start]
+    return json.dumps(boxes) if boxes else None
+
+
+def _locate(text: str, chunk_text: str, cursor: int) -> tuple[int, int] | None:
+    """Find chunk_text's span in text, searching forward from cursor first
+    (chunks are produced in order) and falling back to the first occurrence."""
+    idx = text.find(chunk_text, cursor)
+    if idx < 0:
+        idx = text.find(chunk_text)
+    return (idx, idx + len(chunk_text)) if idx >= 0 else None
 
 
 def compute_content_hash(content: str) -> str:
@@ -85,6 +110,29 @@ class BaseChunkerImpl(BaseChunker):
             return int(page)
         return None
 
+    def _structured_row(self, doc, document_id, filename, index):
+        """Keep a table row and its headers together instead of cutting values.
+
+        Large rows remain available in evidence JSON; split their searchable
+        text with repeated row identity and preserve cell geometry in metadata.
+        """
+        if doc.metadata.get('content_type') != 'table':
+            return None
+        text = doc.page_content.strip()
+        if not text:
+            return []
+        import re
+        identity = re.search(r'Table \d+, row \d+\.',text)
+        prefix = identity.group(0)+' ' if identity else 'Table row. '
+        splitter = RecursiveCharacterTextSplitter(chunk_size=max(32,self.chunk_size-len(prefix)),
+            chunk_overlap=0,separators=['; ','\n',' ',''])
+        parts = [text] if len(text)<=self.chunk_size else [prefix+p for p in splitter.split_text(text)]
+        row_meta = dict(doc.metadata, source=filename)
+        row_meta.pop('line_boxes', None)  # whole-page map; rows aren't matched against it
+        return [self._create_chunk(document_id,index+i,p,page=self._get_page_from_metadata(doc.metadata),
+                    section=extract_section_from_metadata(doc.metadata),metadata=dict(row_meta))
+                for i,p in enumerate(parts)]
+
 
 class FixedChunker(BaseChunkerImpl):
     """Fixed-size chunker with deterministic boundaries."""
@@ -104,8 +152,18 @@ class FixedChunker(BaseChunkerImpl):
         chunk_index = 0
 
         for doc in documents:
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             text = doc.page_content
             meta = dict(doc.metadata)
+            # line_boxes offsets are only valid against the native page text
+            # (content_type == 'text'); an OCR region's page_content is a
+            # different string, so matching it there would misattribute a
+            # highlight to an unrelated spot on the page.
+            native_text_page = meta.get('content_type') == 'text'
 
             # Extract section info
             section = extract_section_from_metadata(meta)
@@ -115,11 +173,18 @@ class FixedChunker(BaseChunkerImpl):
             start = 0
             while start < len(text):
                 end = min(start + self.chunk_size, len(text))
-                chunk_text = text[start:end].strip()
+                raw_slice = text[start:end]
+                chunk_text = raw_slice.strip()
 
                 if chunk_text:
                     chunk_meta = dict(meta)
                     chunk_meta.update(source=filename)
+                    line_boxes_json = chunk_meta.pop('line_boxes', None)
+                    if native_text_page:
+                        real_start = start + (len(raw_slice) - len(raw_slice.lstrip()))
+                        boxes = _highlight_boxes_for_span(line_boxes_json, real_start, real_start + len(chunk_text))
+                        if boxes:
+                            chunk_meta['highlight_boxes'] = boxes
 
                     chunk = self._create_chunk(
                         document_id=document_id,
@@ -160,6 +225,7 @@ class RecursiveChunker(BaseChunkerImpl):
             chunk_overlap=self.chunk_overlap,
             separators=["\n\n", "\n", ". ", " ", ""],
             keep_separator=True,
+            add_start_index=True,
         )
 
         chunks = []
@@ -168,20 +234,38 @@ class RecursiveChunker(BaseChunkerImpl):
         for doc in documents:
             text = doc.page_content
             meta = dict(doc.metadata)
+            # line_boxes offsets are only valid against the native page text
+            # (content_type == 'text'); an OCR region's page_content is a
+            # different string, so matching it there would misattribute a
+            # highlight to an unrelated spot on the page.
+            native_text_page = meta.get('content_type') == 'text'
 
             section = extract_section_from_metadata(meta)
             page = self._get_page_from_metadata(meta)
 
             # Split using recursive splitter
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             split_docs = splitter.split_documents([doc])
 
             for split_doc in split_docs:
-                chunk_text = split_doc.page_content.strip()
+                raw_piece = split_doc.page_content
+                chunk_text = raw_piece.strip()
                 if not chunk_text:
                     continue
 
                 chunk_meta = dict(split_doc.metadata)
                 chunk_meta.update(source=filename)
+                line_boxes_json = chunk_meta.pop('line_boxes', None)
+                real_start = split_doc.metadata.get('start_index')
+                if native_text_page and real_start is not None:
+                    real_start += len(raw_piece) - len(raw_piece.lstrip())
+                    boxes = _highlight_boxes_for_span(line_boxes_json, real_start, real_start + len(chunk_text))
+                    if boxes:
+                        chunk_meta['highlight_boxes'] = boxes
 
                 chunk = self._create_chunk(
                     document_id=document_id,
@@ -320,11 +404,21 @@ class SemanticChunker(BaseChunkerImpl):
         for doc in documents:
             text = doc.page_content
             meta = dict(doc.metadata)
+            # line_boxes offsets are only valid against the native page text
+            # (content_type == 'text'); an OCR region's page_content is a
+            # different string, so matching it there would misattribute a
+            # highlight to an unrelated spot on the page.
+            native_text_page = meta.get('content_type') == 'text'
 
             section = extract_section_from_metadata(meta)
             page = self._get_page_from_metadata(meta)
 
             # Split into sentences
+            row = self._structured_row(doc,document_id,filename,chunk_index)
+            if row is not None:
+                chunks.extend(row)
+                chunk_index += len(row)
+                continue
             sentences = self._split_sentences(text)
             if not sentences:
                 continue
@@ -343,6 +437,8 @@ class SemanticChunker(BaseChunkerImpl):
 
             # Create chunks from break points
             last_break = 0
+            line_boxes_json = meta.get('line_boxes')
+            cursor = 0
             for bp in break_points:
                 chunk_text = " ".join(sentences[last_break:bp]).strip()
                 if not chunk_text:
@@ -351,6 +447,16 @@ class SemanticChunker(BaseChunkerImpl):
 
                 chunk_meta = dict(meta)
                 chunk_meta.update(source=filename)
+                chunk_meta.pop('line_boxes', None)
+                # Sentences are rejoined with a single space, so this can
+                # miss text with unusual original whitespace; a miss just
+                # means no highlight for that chunk, not a wrong one.
+                span = _locate(text, chunk_text, cursor) if native_text_page else None
+                if span:
+                    boxes = _highlight_boxes_for_span(line_boxes_json, *span)
+                    if boxes:
+                        chunk_meta['highlight_boxes'] = boxes
+                    cursor = span[0]
 
                 chunk = self._create_chunk(
                     document_id=document_id,

@@ -40,7 +40,7 @@ class TestGroqConfigLoads:
             import backend.settings as s
             importlib.reload(s)
             assert s.GROQ_BASE_URL == "https://api.groq.com/openai/v1"
-            assert s.GROQ_MODEL == "llama-3.3-70b-versatile"
+            assert s.GROQ_MODEL == "openai/gpt-oss-20b"
 
     def test_groq_slashed_model_accepted(self):
         with patch.dict("os.environ", {

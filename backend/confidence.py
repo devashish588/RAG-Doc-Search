@@ -276,6 +276,7 @@ class ConfidenceEstimator:
         reranker_results: list[RetrievalResult],
         grounding_ratio: float,
         retrieval_mode: str,
+        answer_mode: str = "generated",
     ) -> ConfidenceResult:
         """Compute composite confidence from all signals (new API)."""
         # Normalize all signals
@@ -327,6 +328,14 @@ class ConfidenceEstimator:
             level = "medium"
         else:
             level = "low"
+
+        # An extractive answer is unverified lexical overlap, not a checked
+        # synthesis: the grounding ratio is near-perfect by construction
+        # (the "claim" is literally copied from the source), so it must
+        # never be reported as "high" confidence like a generated,
+        # LLM-checked answer is.
+        if answer_mode == "extractive" and level == "high":
+            level = "medium"
 
         abstention_flag = self._should_abstain(
             overall_score=overall_score,

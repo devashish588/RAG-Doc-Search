@@ -141,10 +141,11 @@ class BM25Index:
             self._chunk_ids.append(chunk.id)
             self._chunk_contents.append(chunk.content)
             self._chunk_metadatas.append({
+                **chunk.metadata,
                 "document_id": chunk.document_id,
                 "chunk_index": chunk.chunk_index,
                 "source": chunk.metadata.get("source", ""),
-                "page": chunk.metadata.get("page"),
+                "page": chunk.page if chunk.page is not None else chunk.metadata.get("page"),
                 "section": chunk.section,
                 "content_hash": chunk.content_hash,
             })
@@ -189,7 +190,7 @@ class BM25Index:
                     content_hash=str(metadata.get("content_hash", "")),
                     section=metadata.get("section"),
                     page=metadata.get("page"),
-                    metadata={"source": metadata.get("source", "")},
+                    metadata=dict(metadata),
                 ).model_copy(update={"id": chunk_id})  # keep the stored ID verbatim
             )
 
@@ -534,7 +535,7 @@ def rebuild_bm25_from_vector_store() -> int:
             content_hash=str(meta.get("content_hash", "")),
             section=meta.get("section") or None,
             page=page if isinstance(page, int) else None,
-            metadata={"source": meta.get("source", "")},
+            metadata=dict(meta),
         )
         chunks.append(chunk.model_copy(update={"id": chunk_id}))
 

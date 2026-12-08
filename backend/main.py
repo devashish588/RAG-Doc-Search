@@ -19,10 +19,12 @@ from backend.circuit_breaker import get_circuit_breaker
 from backend.ingestion import (
     safe_upload_name,
     delete_document,
+    delete_idle_document,
     find_active_duplicate,
     get_document_status,
     list_document_statuses,
     register_document,
+    restore_document_registry,
 )
 from backend.ingestion_queue import start as start_ingestion_worker, stop as stop_ingestion_worker, submit as submit_job
 from backend.llm import llm_available
@@ -35,7 +37,7 @@ from backend.retrieval import run_search
 from backend.reconciliation import health_check as reconciliation_health_check
 from backend.schemas import DeleteResponse, DocumentStatus, HealthResponse, SearchRequest, SearchResponse, UploadResponse
 from backend.storage_health import readiness_report
-from backend.vector_store import get_embeddings
+from backend.vector_store import get_embeddings, get_vector_store
 from backend.settings import (
     CHROMA_DIR,
     CORS_ORIGINS,
@@ -74,6 +76,7 @@ def _heal_bm25() -> None:
 async def lifespan(_: FastAPI):
     ensure_runtime_dirs()
     startup_validation()
+    restore_document_registry()
     if EMBEDDING_WARMUP:
         _warmup()
     # Self-heal BM25/Chroma drift (e.g. from deletes made before BM25 removal
@@ -122,11 +125,14 @@ app.include_router(v1_router)
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    from backend import local_inference
+    local=local_inference.health() if local_inference.enabled() else None
     return HealthResponse(
         status="ok",
         vector_store=str(CHROMA_DIR),
         embedding_backend=EMBEDDING_BACKEND,
-        answer_model=LLM_MODEL if llm_available() else None,
+        answer_model=local_inference.model_name() if local is not None else (LLM_MODEL if llm_available() else None),
+        inference=local,
     )
 
 
@@ -168,23 +174,8 @@ def metrics():
 # ---------------------------------------------------------------------------
 
 async def _save_upload(upload: UploadFile, dest: Path) -> str:
-    import hashlib
-
-    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
-    written = 0
-    hasher = hashlib.sha256()
-    with dest.open("wb") as fh:
-        while chunk := await upload.read(1024 * 1024):
-            written += len(chunk)
-            if written > max_bytes:
-                dest.unlink(missing_ok=True)
-                raise HTTPException(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail=f"File exceeds the {MAX_UPLOAD_MB} MB limit.",
-                )
-            hasher.update(chunk)
-            fh.write(chunk)
-    return hasher.hexdigest()
+    from backend.uploads import save_upload
+    return await save_upload(upload, dest, MAX_UPLOAD_MB)
 
 
 # ---------------------------------------------------------------------------
@@ -224,7 +215,7 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
         dest.unlink(missing_ok=True)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Document already being indexed: '{duplicate['filename']}'.",
+            detail=f"Identical document already uploaded: '{duplicate['filename']}'. Delete it first to re-upload.",
         )
 
     register_document(document_id=doc_id, filename=name, stored_path=dest, content_hash=content_hash)
@@ -259,7 +250,7 @@ def document_status(document_id: str) -> DocumentStatus:
 
 @app.delete("/documents/{document_id}", response_model=DeleteResponse)
 def delete_document_endpoint(document_id: str) -> DeleteResponse:
-    result = delete_document(document_id)
+    result = delete_idle_document(document_id)
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
     return DeleteResponse(**result)

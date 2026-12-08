@@ -94,7 +94,11 @@ def _extractive_answer(query: str, results: list[SearchResult]) -> str | None:
 
     candidates: list[tuple[int, int, SearchResult, str]] = []
     for result in results[:8]:
-        sentences = re.split(r"(?<=[.!?])\s+|\n+", result.text.strip())
+        # PDF line wraps are not sentence boundaries: splitting them can drop
+        # the subject or negation. Keep each paragraph intact before splitting.
+        paragraphs = re.split(r"\n\s*\n", result.text.strip())
+        sentences = [sentence for paragraph in paragraphs
+                     for sentence in re.split(r"(?<=[.!?])\s+", " ".join(paragraph.split()))]
         for sentence in sentences:
             sentence = sentence.strip()
             if len(sentence) < 20:
@@ -125,25 +129,27 @@ def _extractive_answer(query: str, results: list[SearchResult]) -> str | None:
             break
 
     lines = ["Based on the indexed documents:"]
-    for index, (result, sentence) in enumerate(selected, 1):
+    for result, sentence in selected:
+        # Citation indexes refer to the original context, not selection order.
+        index = results.index(result) + 1
         lines.append(f"{sentence} [{index}]")
     return "\n\n".join(lines)
 
 
-def _answer(query: str, results: list[SearchResult]) -> str:
+def _answer(query: str, results: list[SearchResult]) -> tuple[str, str]:
     if not results:
-        return "No relevant context found in the indexed documents."
+        return "No relevant context found in the indexed documents.", "no_context"
     llm_answer = generate_answer(query, results)
     if llm_answer:
-        return llm_answer
+        return llm_answer, "generated"
     extractive_answer = _extractive_answer(query, results)
     if extractive_answer:
-        return extractive_answer
+        return extractive_answer, "extractive"
     lines = ["Most relevant context:"]
     for i, r in enumerate(results[:3], 1):
         page = f", page {r.page}" if r.page else ""
         lines.append(f"[{i}] {r.source}{page}: {r.text[:700].strip()}")
-    return "\n\n".join(lines)
+    return "\n\n".join(lines), "context_only"
 
 
 # Adjacent chunk expansion - preserves existing behavior
@@ -207,6 +213,7 @@ def run_search(
 
     start = perf_counter()
 
+    supplied_context = retrieval_results is not None
     # Use DenseRetriever for the core dense retrieval
     if retrieval_results is None:
         retriever = _get_dense()
@@ -227,13 +234,28 @@ def run_search(
         doc = Document(page_content=rr.content, metadata=rr.metadata)
         pairs.append((doc, rr.score))
 
-    # Apply adjacent chunk expansion (existing behavior)
+    # V1 supplies an explicit ranked context, also shown in its trace/UI.
+    # Expanding it here creates hidden evidence and citations past the user's
+    # top-k. Keep adjacent expansion only for the legacy search entry point.
     results = [_to_result(doc, score) for doc, score in pairs]
-    results = _fetch_adjacent_chunks(results)
+    if not supplied_context:
+        results = _fetch_adjacent_chunks(results)[:request.top_k]
 
+    from backend import local_inference
+    if local_inference.enabled():
+        from backend.visual_retrieval import enrich_results
+        results=enrich_results(query,results,request.source,request.top_k)
+        generated=local_inference.answer(query,results)
+        from backend.local_grounding import verify
+        generated=verify(query,generated,results)
+        return SearchResponse(query=query,answer=generated['answer'],answer_mode=generated['mode'],
+            results=results,inference=generated['inference'],inference_status=generated['status'],
+            latency_ms=round((perf_counter()-start)*1000,2))
+    answer, answer_mode = _answer(query, results)
     return SearchResponse(
         query=query,
-        answer=_answer(query, results),
+        answer=answer,
+        answer_mode=answer_mode,
         results=results,
         latency_ms=round((perf_counter() - start) * 1000, 2),
     )

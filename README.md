@@ -2,6 +2,14 @@
 
 A Retrieval-Augmented Generation system combining dense semantic retrieval, BM25 lexical retrieval, Reciprocal Rank Fusion, cross-encoder reranking, citation verification, and confidence estimation — built with FastAPI, ChromaDB, FastEmbed (ONNX), and OpenRouter.
 
+> Local PDF text/vision support: [setup and demonstration](docs/history/PHASE5_SHOWCASE_GUIDE.md), [Phase Five integration report](docs/history/PHASE5_INTEGRATION_REPORT.md), and [implementation prompt](docs/history/PHASE5_LOCAL_PDF_PROMPT.md). Fresh ingestion of all five PDFs succeeded. The original blind evaluation scored 44/80 (55%) and failed showcase acceptance. Subsequent fixes and known-question diagnostics are reported separately; passing software tests does not establish answer accuracy.
+
+> Phase Six: [accuracy report](docs/history/PHASE6_ACCURACY_REPORT.md) and [implementation prompt](docs/history/PHASE6_ACCURACY_PROMPT.md). Software: 821 tests passed. Exposed questions: 72.5%; new prospective questions: 65%, including incorrect responses and calculation failures. Accuracy acceptance remains failed.
+
+> Phase Seven: [evidence recovery report](docs/history/PHASE7_EVIDENCE_REPORT.md) and [implementation prompt](docs/history/PHASE7_EVIDENCE_PROMPT.md). Software: 859 tests passed; all 29 local control cases passed. New prospective questions earned 25/40 full-credit responses (62.5%), with one runtime failure. Accuracy acceptance remains failed; development and exposed-question errors are documented separately.
+
+> Phase Eight: [four-book recovery report](docs/history/PHASE8_FOUR_PDF_REPORT.md) and [implementation prompt](docs/history/PHASE8_FOUR_PDF_PROMPT.md). The 116-page mathematics book is excluded from this phase. The separate runtime contains four PDFs, 72 pages and 295 chunks. Software: 887 tests passed; all 33 local controls passed. New prospective questions earned 24/32 full-credit responses (75%), with two wrong visual answers. Accuracy acceptance failed; release readiness remains unaccepted.
+
 ---
 
 ## Table of Contents

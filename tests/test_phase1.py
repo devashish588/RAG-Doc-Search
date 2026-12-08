@@ -264,10 +264,11 @@ def test_v1_document_delete():
     )
     if upload_resp.status_code == 202:
         doc_id = upload_resp.json()["document_id"]
-        # Wait a moment for potential processing
-        import time
-        time.sleep(0.5)
-        # Delete
+        # This contract client does not run the background worker. Queued
+        # deletion must be refused; exercise completed deletion separately.
+        assert client.delete(f"/v1/documents/{doc_id}").status_code == 409
+        from backend.ingestion import _update
+        _update(doc_id, status='complete')
         delete_resp = client.delete(f"/v1/documents/{doc_id}")
         assert delete_resp.status_code == 200
         data = delete_resp.json()
@@ -388,8 +389,9 @@ def test_legacy_document_delete_still_works():
     )
     if upload_resp.status_code == 202:
         doc_id = upload_resp.json()["document_id"]
-        import time
-        time.sleep(0.5)
+        assert client.delete(f"/documents/{doc_id}").status_code == 409
+        from backend.ingestion import _update
+        _update(doc_id, status='complete')
         delete_resp = client.delete(f"/documents/{doc_id}")
         assert delete_resp.status_code == 200
 

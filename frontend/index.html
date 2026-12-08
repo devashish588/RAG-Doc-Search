@@ -12,7 +12,7 @@
   <header>
     <div>
       <h1>RAG Document Search</h1>
-      <div class="subtle">Upload documents · index into ChromaDB + BM25 · ask questions with cited, confidence-scored answers.</div>
+      <div class="subtle">Upload documents · index into ChromaDB + BM25 · ask questions with source-linked answers.</div>
     </div>
     <div class="pill" id="healthPill">API: checking…</div>
   </header>
@@ -24,19 +24,19 @@
         <input id="fileInput" type="file" accept=".pdf,.txt,.md" />
       </div>
       <button class="primary" id="uploadBtn">Upload</button>
-      <div class="status" id="uploadStatus">Ready.</div>
+      <div class="status" id="uploadStatus" role="status" aria-live="polite">Ready.</div>
 
       <div class="divider"></div>
 
       <div>
         <label for="queryInput">Search query</label>
-        <textarea id="queryInput" placeholder="How does AI learn from examples?"></textarea>
+        <textarea id="queryInput" maxlength="2000" placeholder="How does AI learn from examples?"></textarea>
         <div class="hint">Press Enter to search · Shift+Enter for a new line</div>
       </div>
       <div class="row">
         <div>
           <label for="topKInput">Top results</label>
-          <input id="topKInput" type="number" min="1" max="50" value="10" />
+          <input id="topKInput" type="number" min="1" max="50" value="5" />
         </div>
         <div>
           <label for="sourceSelect">Source</label>
@@ -49,9 +49,9 @@
         <div>
           <label for="modeSelect">Retrieval mode</label>
           <select id="modeSelect">
-            <option value="dense">Dense (default)</option>
+            <option value="dense">Dense</option>
             <option value="sparse">BM25</option>
-            <option value="hybrid">Hybrid RRF</option>
+            <option value="hybrid" selected>Hybrid RRF (default)</option>
             <option value="hybrid_rerank">Hybrid + Rerank</option>
           </select>
         </div>
@@ -64,7 +64,7 @@
         <button class="primary"   id="searchBtn">Search</button>
         <button class="secondary" id="refreshBtn">Refresh Docs</button>
       </div>
-      <div class="status" id="searchStatus">Ask a question to see the answer and its sources.</div>
+      <div class="status" id="searchStatus" role="status" aria-live="polite">Ask a question to see the answer and its sources.</div>
     </section>
 
     <section class="stack">
@@ -73,21 +73,25 @@
         <div class="answer" id="answerBox">Ask a question after indexing a document.</div>
       </div>
       <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Confidence</div>
+        <div class="pill" style="margin-bottom:10px">Evidence check</div>
         <div id="confidenceBox" class="confidence">—</div>
       </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Retrieved Chunks</div>
+      <section class="panel" id="referencePanel" hidden>
+        <div class="pill">Reference pages</div>
+        <div id="referencePhotos"></div>
+      </section>
+      <details class="panel">
+        <summary>Sources and evidence</summary>
         <div class="results" id="resultsBox"><div class="muted">Matching passages from your documents will appear here.</div></div>
-      </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Retrieval Trace</div>
+      </details>
+      <details class="panel">
+        <summary>Retrieval Trace</summary>
         <div class="trace" id="traceBox"><div class="muted">—</div></div>
-      </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Documents</div>
+      </details>
+      <details class="panel">
+        <summary>Documents</summary>
         <div class="cards" id="docsBox"></div>
-      </div>
+      </details>
     </section>
   </div>
 </div>

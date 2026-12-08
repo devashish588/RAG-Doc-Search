@@ -74,7 +74,9 @@ ENABLE_NEAR_DUPLICATE_DETECTION = os.getenv(
 
 # Dense retrieval configuration
 DENSE_TOP_K = int(os.getenv("DENSE_TOP_K", "10"))
-DENSE_FETCH_K = int(os.getenv("DENSE_FETCH_K", "20"))
+# A 20-candidate ANN search missed known nearest PDF passages across process
+# restarts. A larger candidate pool recovered them without changing vectors.
+DENSE_FETCH_K = int(os.getenv("DENSE_FETCH_K", "128"))
 DENSE_MMR_LAMBDA = float(os.getenv("DENSE_MMR_LAMBDA", "0.5"))
 MIN_RELEVANCE_SCORE = float(os.getenv("MIN_RELEVANCE_SCORE", "0.35"))
 
@@ -128,8 +130,13 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 
 # Groq
 GROQ_API_KEY  = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL    = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL    = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+# Tokens-per-minute budget to pace outgoing requests against, so the app stays
+# under the limit instead of discovering it via 429s. This is account/model
+# specific — check the actual limit on your Groq console (Settings > Limits)
+# and set GROQ_TPM_LIMIT to match; the default here is a conservative guess.
+GROQ_TPM_LIMIT = int(os.getenv("GROQ_TPM_LIMIT", "8000"))
 
 # When LLM_PROVIDER is unset, follow the key that is actually configured:
 # a .env with only GROQ_API_KEY used to default to "openrouter", find no key,

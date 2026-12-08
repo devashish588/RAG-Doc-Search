@@ -21,11 +21,12 @@ class DocumentStatus(BaseModel):
     message: str | None = None
     error: str | None = None
     uploaded_at: datetime
+    extraction_summary: dict[str, Any] | None = None
 
 
 class SearchRequest(BaseModel):
-    query: str = Field(..., min_length=1, max_length=1000)
-    top_k: int = Field(default=8, ge=1, le=20)
+    query: str = Field(..., min_length=1, max_length=2000)
+    top_k: int = Field(default=8, ge=1, le=50)
     source: str | None = Field(default=None, description="Optional filename filter")
 
 
@@ -42,6 +43,9 @@ class SearchResponse(BaseModel):
     answer: str
     results: list[SearchResult]
     latency_ms: float
+    answer_mode: str = "unknown"
+    inference: dict[str, Any] | None = None
+    inference_status: str | None = None
 
 
 class DeleteResponse(BaseModel):
@@ -56,6 +60,7 @@ class HealthResponse(BaseModel):
     vector_store: str
     embedding_backend: str
     answer_model: str | None = None
+    inference: dict[str, Any] | None = None
 
 
 # Phase 7: Confidence & Grounding models
@@ -85,6 +90,7 @@ class Citation(BaseModel):
     verdict: str = "supported"  # "supported" | "unsupported"
     text_snippet: str | None = None
     text_snippet: str = ""  # backward compat (Phase 3 tests)
+    highlight_boxes: list[list[float]] | None = None  # [x0,y0,x1,y1] fractions (0..1) of the page, one per matched line
 
 
 class GroundingMetrics(BaseModel):

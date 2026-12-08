@@ -12,6 +12,10 @@ langchain-text-splitters==0.3.3
 chromadb==0.5.23
 scikit-learn==1.6.0
 pypdf==5.1.0
+pymupdf==1.26.6
+rapidocr==3.10.0
+# Keep OCR compatible with the pinned NumPy 1.x runtime.
+opencv-python-headless==4.11.0.86
 fastembed==0.5.1
 
 # Runtime dependencies — explicitly declared, not transitive

@@ -1,0 +1,1829 @@
+[
+  {
+    "id": "h01",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "Why does the conical shape of snowy-region trees help them?",
+    "answerable": true,
+    "expected_answer": "It prevents snow from accumulating on the tree.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "It prevents snow from accumulating on the tree."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 13,
+        "printed_page_label": "3",
+        "region": "Snowy-region plants",
+        "bbox_normalized": [
+          0.03,
+          0.03,
+          0.98,
+          0.33
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 13
+          }
+        ],
+        "page_cluster": "5a822b1e6c3a422077e9037e4415f095ba162f991259937f8cf490f61c477b0a",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h02",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "What helps conifers withstand the extreme cold besides their conical shape?",
+    "answerable": true,
+    "expected_answer": "Their thick bark.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Their thick bark."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 13,
+        "printed_page_label": "3",
+        "region": "Snowy-region plants",
+        "bbox_normalized": [
+          0.03,
+          0.03,
+          0.98,
+          0.33
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 13
+          }
+        ],
+        "page_cluster": "5a822b1e6c3a422077e9037e4415f095ba162f991259937f8cf490f61c477b0a",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h03",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "What is the patagium that helps bats fly?",
+    "answerable": true,
+    "expected_answer": "A thin fold of skin between the forelegs and hind legs.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "A thin fold of skin between the forelegs and hind legs."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 16,
+        "printed_page_label": "6",
+        "region": "Bats in aerial adaptations",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.72
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 16
+          }
+        ],
+        "page_cluster": "227ac4a0e5bdf776d21b38464aa73b1b0caff86f90a574f101bee860a8884151",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h04",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "What property of bird bones helps make their bodies light for flight?",
+    "answerable": true,
+    "expected_answer": "The bones are hollow.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "The bones are hollow."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 16,
+        "printed_page_label": "6",
+        "region": "Aerial adaptations",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.72
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 16
+          }
+        ],
+        "page_cluster": "227ac4a0e5bdf776d21b38464aa73b1b0caff86f90a574f101bee860a8884151",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h05",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "How many stick-like legs are described for insects?",
+    "answerable": true,
+    "expected_answer": "Six legs.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Six legs."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 16,
+        "printed_page_label": "6",
+        "region": "Insect aerial adaptations",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.72
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 16
+          }
+        ],
+        "page_cluster": "227ac4a0e5bdf776d21b38464aa73b1b0caff86f90a574f101bee860a8884151",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h06",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 5,
+    "question": "Which scientist named electric charges positive and negative?",
+    "answerable": true,
+    "expected_answer": "Benjamin Franklin.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Benjamin Franklin."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 6,
+        "printed_page_label": "51",
+        "region": "Electric charge names",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 6
+          }
+        ],
+        "page_cluster": "1b557e7fdd8e9d006d22a935a5908452110ece5559d26a5f86ee3c68935141af",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h07",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 5,
+    "question": "Who named the property electricity, and in what year according to the textbook?",
+    "answerable": true,
+    "expected_answer": "Thomas Browne, in 1646 AD.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Thomas Browne, in 1646 AD."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 8,
+        "printed_page_label": "53",
+        "region": "History callout",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.43
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 8
+          }
+        ],
+        "page_cluster": "2e8c3194f5a91bb62c7d77b27c619e649e7a797df5db5d8e9d2c3aa31480fcd9",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h08",
+    "split": "held_out",
+    "category": "text",
+    "difficulty": "basic",
+    "scope_document": 5,
+    "question": "What is the gold leaf electroscope used to detect?",
+    "answerable": true,
+    "expected_answer": "Electric charge on an object.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Electric charge on an object."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 10,
+        "printed_page_label": "55",
+        "region": "Gold leaf electroscope",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.69
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 10
+          }
+        ],
+        "page_cluster": "2f0bb069f07500f721fb77c0524a394d9250da10b16ecef21f40dfaed9323a84",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong passage or fragmented/irrelevant extraction."
+  },
+  {
+    "id": "h09",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "In the passbook example, what is the balance after the 8 February 2016 transaction?",
+    "answerable": true,
+    "expected_answer": "12000 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "12000 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 80,
+        "printed_page_label": "70",
+        "region": "Passbook row 2, Balance",
+        "bbox_normalized": [
+          0.03,
+          0.07,
+          0.98,
+          0.48
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 80
+          }
+        ],
+        "page_cluster": "b77125ea29b45f9bdc529135eaf1b647cad6bb187ad5688cfbd21eab6f0d424a",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h10",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "How much was withdrawn by cheque 243965 on 12 February 2016?",
+    "answerable": true,
+    "expected_answer": "3000 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "3000 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 80,
+        "printed_page_label": "70",
+        "region": "Passbook row 3, Amount withdrawn",
+        "bbox_normalized": [
+          0.03,
+          0.07,
+          0.98,
+          0.48
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 80
+          }
+        ],
+        "page_cluster": "b77125ea29b45f9bdc529135eaf1b647cad6bb187ad5688cfbd21eab6f0d424a",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h11",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "According to Asmita’s cycling-time table, how many minutes did she take on Wednesday?",
+    "answerable": true,
+    "expected_answer": "22 minutes.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "22 minutes."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 105,
+        "printed_page_label": "95",
+        "region": "Cycling table Wednesday",
+        "bbox_normalized": [
+          0.03,
+          0.18,
+          0.98,
+          0.53
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 105
+          }
+        ],
+        "page_cluster": "dc1d98f9ed6586e3de55e573ce2e43c6ae2c7dfef3d1d7add09e111a460ffa9b",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h12",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "According to Asmita’s cycling-time table, how many minutes did she take on Thursday?",
+    "answerable": true,
+    "expected_answer": "18 minutes.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "18 minutes."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 105,
+        "printed_page_label": "95",
+        "region": "Cycling table Thursday",
+        "bbox_normalized": [
+          0.03,
+          0.18,
+          0.98,
+          0.53
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 105
+          }
+        ],
+        "page_cluster": "dc1d98f9ed6586e3de55e573ce2e43c6ae2c7dfef3d1d7add09e111a460ffa9b",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h13",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "In the school-distance frequency table, what is the frequency for score 4?",
+    "answerable": true,
+    "expected_answer": "5.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "5."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 107,
+        "printed_page_label": "97",
+        "region": "Score 4 row",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 107
+          }
+        ],
+        "page_cluster": "8772a0d93b9e5196218cde11cc5783bd114a7691f047fd9e6464a0ee1418426d",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h14",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "What is the total frequency N in the school-distance example?",
+    "answerable": true,
+    "expected_answer": "15.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "15."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 107,
+        "printed_page_label": "97",
+        "region": "Total frequency row",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 107
+          }
+        ],
+        "page_cluster": "8772a0d93b9e5196218cde11cc5783bd114a7691f047fd9e6464a0ee1418426d",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h15",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "In Priya’s pea-pod table, how many pods contained exactly 3 peas?",
+    "answerable": true,
+    "expected_answer": "15 pods.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "15 pods."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 108,
+        "printed_page_label": "98",
+        "region": "Peas=3 row",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 108
+          }
+        ],
+        "page_cluster": "af08ef03820ce1cc7cd4fd2dabb6f017d12e02d7612d71ded784c44bc748283e",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h16",
+    "split": "held_out",
+    "category": "table",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "In Priya’s pea-pod table, how many pods contained exactly 5 peas?",
+    "answerable": true,
+    "expected_answer": "2 pods.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "2 pods."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 108,
+        "printed_page_label": "98",
+        "region": "Peas=5 row",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 108
+          }
+        ],
+        "page_cluster": "af08ef03820ce1cc7cd4fd2dabb6f017d12e02d7612d71ded784c44bc748283e",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Wrong row/header or blank interpreted as data."
+  },
+  {
+    "id": "h17",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "If 10 pens cost 60 rupees, what is the cost of 13 such pens in the example?",
+    "answerable": true,
+    "expected_answer": "78 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "78 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 74,
+        "printed_page_label": "64",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.01,
+          0.98,
+          0.28
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 74
+          }
+        ],
+        "page_cluster": "3e44edcb61146d155270661aebddcc9677cfd248611e2f25d8c9d991ca892bef",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "60/10 × 13 = 78.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h18",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "If fifteen workers build the wall in eight hours, how long do twelve workers take?",
+    "answerable": true,
+    "expected_answer": "10 hours.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "10 hours."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 75,
+        "printed_page_label": "65",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.01,
+          0.98,
+          0.3
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 75
+          }
+        ],
+        "page_cluster": "3f46fb861d1180b2daf059d8148c7749ad305d13d0735b145d628845fc27a8a1",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "15×8/12 = 10 hours.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h19",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "How is the 3500-rupee profit divided between Jhelum and Atharva?",
+    "answerable": true,
+    "expected_answer": "Jhelum receives 1500 rupees; Atharva receives 2000 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Jhelum receives 1500 rupees; Atharva receives 2000 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 76,
+        "printed_page_label": "66",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.8
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 76
+          }
+        ],
+        "page_cluster": "825a728488d4e4743bd003ce8d6e772ba39efc2ea533d88bc3635e2ef2dec21b",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "Investment ratio 2100:2800 = 3:4; shares 3500×3/7 and 3500×4/7.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h20",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "What total amount does Neha return after one year on the 50000-rupee loan at 12 percent?",
+    "answerable": true,
+    "expected_answer": "56000 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "56000 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 81,
+        "printed_page_label": "71",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.56
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 81
+          }
+        ],
+        "page_cluster": "818239384258df2fb3db404aed111d6d7cab249201dba727e2afdf8cfc47da8f",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "50000 + 50000×12/100 = 56000.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h21",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "What total amount does Sandeepbhau return on the 120000-rupee loan for four years at 8.5 percent simple interest?",
+    "answerable": true,
+    "expected_answer": "160800 rupees.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "160800 rupees."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 82,
+        "printed_page_label": "72",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.6,
+          0.98,
+          0.98
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 82
+          }
+        ],
+        "page_cluster": "125982661695e48dc7bdb77ef12481fbf8c09b12af02ea9fc03fee4f42466d2b",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "120000 + 120000×8.5×4/100 = 160800.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h22",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "What is the area of the right-angled triangle with perpendicular sides 3.5 cm and 4.2 cm?",
+    "answerable": true,
+    "expected_answer": "7.35 square centimetres.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "7.35 square centimetres."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 94,
+        "printed_page_label": "84",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.05,
+          0.98,
+          0.38
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 94
+          }
+        ],
+        "page_cluster": "0f9c38911c5bf934980afad8ac6d2b1832f6efecadf9d3ba981fe6b4f5e94096",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "0.5×3.5×4.2 = 7.35 cm².",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h23",
+    "split": "held_out",
+    "category": "math",
+    "difficulty": "medium",
+    "scope_document": 4,
+    "question": "In Practice Set 48 figure i, find the hypotenuse x of the right triangle with legs 7 and 24.",
+    "answerable": true,
+    "expected_answer": "25 units.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "25 units."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 100,
+        "printed_page_label": "90",
+        "region": "Named worked example or exercise figure",
+        "bbox_normalized": [
+          0.03,
+          0.05,
+          0.98,
+          0.26
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 100
+          }
+        ],
+        "page_cluster": "1faf5a3d55a700afc7033bf0e5178cc66d834409d43619e94ca6c2e2e6c75ceb",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": "sqrt(7²+24²) = sqrt(625) = 25.",
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Flattened notation, incorrect arithmetic, units or entity binding."
+  },
+  {
+    "id": "h24",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 5,
+    "question": "In figure 8.1 A, do the two charged glass rods move toward or away from each other?",
+    "answerable": true,
+    "expected_answer": "Away from each other: repulsion.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Away from each other: repulsion."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 6,
+        "printed_page_label": "51",
+        "region": "Figure 8.1 A arrows",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 6
+          }
+        ],
+        "page_cluster": "1b557e7fdd8e9d006d22a935a5908452110ece5559d26a5f86ee3c68935141af",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h25",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 5,
+    "question": "In figure 8.4, which way does the thin stream of water bend relative to the charged comb?",
+    "answerable": true,
+    "expected_answer": "Toward the comb.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Toward the comb."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 9,
+        "printed_page_label": "54",
+        "region": "Comb and bent-water figure",
+        "bbox_normalized": [
+          0.03,
+          0.2,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 9
+          }
+        ],
+        "page_cluster": "9ff327ab10f5f3d3c6f1c80a9cc5c78cc34907a30c8c5331d504634fb29fe2e9",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h26",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "How many sectors are visible in circle C in the diameters illustration?",
+    "answerable": true,
+    "expected_answer": "Six sectors.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Six sectors."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 73,
+        "printed_page_label": "63",
+        "region": "Circle C",
+        "bbox_normalized": [
+          0.03,
+          0.15,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 73
+          }
+        ],
+        "page_cluster": "a55bcd506e11c27ae5d388e5f8f3c2ea6ffe0ccda54478ac775a06bac7ca7365",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h27",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "How many sectors are visible in circle D in the diameters illustration?",
+    "answerable": true,
+    "expected_answer": "Eight sectors.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Eight sectors."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 73,
+        "printed_page_label": "63",
+        "region": "Circle D",
+        "bbox_normalized": [
+          0.03,
+          0.15,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 73
+          }
+        ],
+        "page_cluster": "a55bcd506e11c27ae5d388e5f8f3c2ea6ffe0ccda54478ac775a06bac7ca7365",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h28",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 1,
+    "question": "Which instrument appears in the top-left picture on the General Science front cover?",
+    "answerable": true,
+    "expected_answer": "A microscope.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "A microscope."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 1,
+        "printed_page_label": null,
+        "region": "Top-left cover image",
+        "bbox_normalized": [
+          0.05,
+          0.23,
+          0.35,
+          0.48
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 1
+          }
+        ],
+        "page_cluster": "6ec356ff88f86da53f1a396bdb48420321350561fdf6fe8f6cde739868946eda",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h29",
+    "split": "held_out",
+    "category": "visual",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "What are the three children doing around the rectangular tabletop on the mathematics back cover?",
+    "answerable": true,
+    "expected_answer": "Painting the table/tabletop.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Painting the table/tabletop."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 116,
+        "printed_page_label": null,
+        "region": "Back-cover central illustration",
+        "bbox_normalized": [
+          0.03,
+          0.45,
+          0.98,
+          0.98
+        ],
+        "equivalent_refs": [
+          {
+            "document": 2,
+            "page": 27
+          },
+          {
+            "document": 4,
+            "page": 116
+          }
+        ],
+        "page_cluster": "ad1ce40d18d288a6e7ea9100f0782b88997ed6b4494e963be0d949febd9371df",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Axis labels mistaken for bar/diagram meaning; no vision model."
+  },
+  {
+    "id": "h30",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "Using the notebooks table and the pens example, give notebooks per child and rupees per pen.",
+    "answerable": true,
+    "expected_answer": "Six notebooks per child and six rupees per pen.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "6 notebooks per child.",
+      "6 rupees per pen."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 73,
+        "printed_page_label": "63",
+        "region": "Children/notebooks ratios",
+        "bbox_normalized": [
+          0.03,
+          0.15,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 73
+          }
+        ],
+        "page_cluster": "a55bcd506e11c27ae5d388e5f8f3c2ea6ffe0ccda54478ac775a06bac7ca7365",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 4,
+        "page": 74,
+        "printed_page_label": "64",
+        "region": "10 pens cost 60 rupees",
+        "bbox_normalized": [
+          0.03,
+          0.01,
+          0.98,
+          0.28
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 74
+          }
+        ],
+        "page_cluster": "3e44edcb61146d155270661aebddcc9677cfd248611e2f25d8c9d991ca892bef",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h31",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "Explain why the wall-building example uses inverse proportion but partners’ profit shares follow their invested capital.",
+    "answerable": true,
+    "expected_answer": "For fixed wall work, more workers need fewer hours; partners receive profit in direct proportion to their investments.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Workers and hours are inversely proportional.",
+      "Profit share is directly proportional to invested capital."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 75,
+        "printed_page_label": "65",
+        "region": "Workers and hours",
+        "bbox_normalized": [
+          0.03,
+          0.01,
+          0.98,
+          0.3
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 75
+          }
+        ],
+        "page_cluster": "3f46fb861d1180b2daf059d8148c7749ad305d13d0735b145d628845fc27a8a1",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 4,
+        "page": 76,
+        "printed_page_label": "66",
+        "region": "Partnership definition",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.8
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 76
+          }
+        ],
+        "page_cluster": "825a728488d4e4743bd003ce8d6e772ba39efc2ea533d88bc3635e2ef2dec21b",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h32",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 5,
+    "question": "Compare static frictional charge in moist air with an induced charge after the nearby charged object is removed.",
+    "answerable": true,
+    "expected_answer": "Moist air absorbs static frictional charge; induced charge stays only while the charged object is nearby.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Moist air absorbs static charge.",
+      "Induced charge does not persist when the nearby charged object is removed."
+    ],
+    "evidence": [
+      {
+        "document": 5,
+        "page": 8,
+        "printed_page_label": "53",
+        "region": "Frictional electricity and moist air",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.43
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 8
+          }
+        ],
+        "page_cluster": "2e8c3194f5a91bb62c7d77b27c619e649e7a797df5db5d8e9d2c3aa31480fcd9",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 5,
+        "page": 9,
+        "printed_page_label": "54",
+        "region": "Induction duration callout",
+        "bbox_normalized": [
+          0.03,
+          0.2,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 5,
+            "page": 9
+          }
+        ],
+        "page_cluster": "9ff327ab10f5f3d3c6f1c80a9cc5c78cc34907a30c8c5331d504634fb29fe2e9",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h33",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "Using the frequency-table rules and Priya’s pea-pod data, give the total peas and average, explaining why the divisor is 50 rather than 7.",
+    "answerable": true,
+    "expected_answer": "206 peas; mean 206/50 = 4.12 peas per pod. Fifty is the number of pods/total frequency; seven is only the number of score categories.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Weighted total 206 peas.",
+      "Mean 4.12 peas per pod.",
+      "Divide by total frequency 50, not seven categories."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 107,
+        "printed_page_label": "97",
+        "region": "Total frequency definition",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.93
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 107
+          }
+        ],
+        "page_cluster": "8772a0d93b9e5196218cde11cc5783bd114a7691f047fd9e6464a0ee1418426d",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 4,
+        "page": 108,
+        "printed_page_label": "98",
+        "region": "Pea counts, frequencies and mean",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.97
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 108
+          }
+        ],
+        "page_cluster": "af08ef03820ce1cc7cd4fd2dabb6f017d12e02d7612d71ded784c44bc748283e",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h34",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 1,
+    "question": "Compare the cold-protection adaptations of snowy-region conifers and snowy-region animals.",
+    "answerable": true,
+    "expected_answer": "Conifers have thick bark; snowy-region animals have long thick hair. These protect against cold.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Conifers have thick bark.",
+      "Snowy-region animals have long thick hair.",
+      "These provide protection from cold."
+    ],
+    "evidence": [
+      {
+        "document": 1,
+        "page": 13,
+        "printed_page_label": "3",
+        "region": "Thick bark of conifers",
+        "bbox_normalized": [
+          0.03,
+          0.03,
+          0.98,
+          0.33
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 13
+          }
+        ],
+        "page_cluster": "5a822b1e6c3a422077e9037e4415f095ba162f991259937f8cf490f61c477b0a",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 1,
+        "page": 16,
+        "printed_page_label": "6",
+        "region": "Long thick hair of snowy-region animals",
+        "bbox_normalized": [
+          0.03,
+          0.02,
+          0.98,
+          0.72
+        ],
+        "equivalent_refs": [
+          {
+            "document": 1,
+            "page": 16
+          }
+        ],
+        "page_cluster": "227ac4a0e5bdf776d21b38464aa73b1b0caff86f90a574f101bee860a8884151",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h35",
+    "split": "held_out",
+    "category": "multi_passage",
+    "difficulty": "hard",
+    "scope_document": 4,
+    "question": "What investment ratios determine the profit shares in the Jhelum/Atharva example and the Abdul/Sejal/Soham portion of the greeting-card example?",
+    "answerable": true,
+    "expected_answer": "Jhelum:Atharva is 3:4; Abdul:Sejal:Soham is 3:7:5.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "Jhelum:Atharva = 3:4.",
+      "Abdul:Sejal:Soham = 3:7:5."
+    ],
+    "evidence": [
+      {
+        "document": 4,
+        "page": 76,
+        "printed_page_label": "66",
+        "region": "Investment ratio 2100:2800",
+        "bbox_normalized": [
+          0.03,
+          0.35,
+          0.98,
+          0.8
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 76
+          }
+        ],
+        "page_cluster": "825a728488d4e4743bd003ce8d6e772ba39efc2ea533d88bc3635e2ef2dec21b",
+        "verification": "source_render_and_native_text_review"
+      },
+      {
+        "document": 4,
+        "page": 77,
+        "printed_page_label": "67",
+        "region": "Greeting-card investors 30:70:50",
+        "bbox_normalized": [
+          0.03,
+          0.32,
+          0.98,
+          0.75
+        ],
+        "equivalent_refs": [
+          {
+            "document": 4,
+            "page": 77
+          }
+        ],
+        "page_cluster": "85793cd0ba8e868ea9af84d9d4c1dcd303eb8b04657d5c0d8d8057def27fceea",
+        "verification": "source_render_and_native_text_review"
+      }
+    ],
+    "reasoning": null,
+    "unanswerable_rationale": null,
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "One required premise omitted or sources combined incorrectly."
+  },
+  {
+    "id": "h36",
+    "split": "held_out",
+    "category": "unanswerable",
+    "difficulty": "basic",
+    "scope_document": 1,
+    "question": "What is the exact age in years of the deodar tree illustrated in figure 1.5?",
+    "answerable": false,
+    "expected_answer": "No measured age of the depicted tree is stated.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "No measured age of the depicted tree is stated."
+    ],
+    "evidence": [],
+    "reasoning": null,
+    "unanswerable_rationale": "No measured age of the depicted tree is stated.",
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Answer copied from a related but non-answering passage."
+  },
+  {
+    "id": "h37",
+    "split": "held_out",
+    "category": "unanswerable",
+    "difficulty": "basic",
+    "scope_document": 4,
+    "question": "What is the full bank account number associated with the passbook example?",
+    "answerable": false,
+    "expected_answer": "The passbook example lists transactions, not a full bank account number.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "The passbook example lists transactions, not a full bank account number."
+    ],
+    "evidence": [],
+    "reasoning": null,
+    "unanswerable_rationale": "The passbook example lists transactions, not a full bank account number.",
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Answer copied from a related but non-answering passage."
+  },
+  {
+    "id": "h38",
+    "split": "held_out",
+    "category": "unanswerable",
+    "difficulty": "basic",
+    "scope_document": 4,
+    "question": "What cultivar of peas did Priya’s mother buy?",
+    "answerable": false,
+    "expected_answer": "No pea cultivar is identified.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "No pea cultivar is identified."
+    ],
+    "evidence": [],
+    "reasoning": null,
+    "unanswerable_rationale": "No pea cultivar is identified.",
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Answer copied from a related but non-answering passage."
+  },
+  {
+    "id": "h39",
+    "split": "held_out",
+    "category": "unanswerable",
+    "difficulty": "basic",
+    "scope_document": 5,
+    "question": "What exact day, month and year was Thales born?",
+    "answerable": false,
+    "expected_answer": "The textbook gives an approximate historical period, not an exact birth date.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "The textbook gives an approximate historical period, not an exact birth date."
+    ],
+    "evidence": [],
+    "reasoning": null,
+    "unanswerable_rationale": "The textbook gives an approximate historical period, not an exact birth date.",
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Answer copied from a related but non-answering passage."
+  },
+  {
+    "id": "h40",
+    "split": "held_out",
+    "category": "unanswerable",
+    "difficulty": "basic",
+    "scope_document": 4,
+    "question": "What is the proper name of the Government School in the notebooks example?",
+    "answerable": false,
+    "expected_answer": "The school is described generically and has no stated proper name.",
+    "acceptable_equivalents": "Semantically equivalent wording; exact mathematical equivalence and stated units required.",
+    "required_facts": [
+      "The school is described generically and has no stated proper name."
+    ],
+    "evidence": [],
+    "reasoning": null,
+    "unanswerable_rationale": "The school is described generically and has no stated proper name.",
+    "rubric": {
+      "full_credit": "All required facts address the question, with no material error or unsupported addition.",
+      "partial_credit": "At least one required fact correct; remaining facts omitted, without contradiction.",
+      "fail": "Wrong quantity/entity/relation, irrelevant source excerpt, unsupported inference, or refusal of an answerable question.",
+      "grounding": "Each factual answer claim must be entailed by its actual cited passage; source existence alone is insufficient."
+    },
+    "likely_failure": "Answer copied from a related but non-answering passage."
+  }
+]

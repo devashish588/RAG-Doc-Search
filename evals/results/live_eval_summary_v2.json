@@ -1,0 +1,8 @@
+{
+  "total_run": 32,
+  "skipped_missing_pdf": 8,
+  "answerable_questions": 28,
+  "answer_keyword_hits": 26,
+  "unanswerable_questions": 4,
+  "unanswerable_correct_abstentions": 3
+}

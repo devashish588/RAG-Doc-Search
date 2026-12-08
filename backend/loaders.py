@@ -15,17 +15,11 @@ log = logging.getLogger(__name__)
 
 
 class PDFLoader(BaseLoader):
-    """Load PDF documents using PyPDF."""
+    """Load native text, OCR and table rows with physical page provenance."""
 
     def load(self, path: Path) -> list[Document]:
-        from langchain_community.document_loaders import PyPDFLoader
-        loader = PyPDFLoader(str(path))
-        docs = loader.load()
-        # Preserve page metadata from PyPDFLoader
-        for i, doc in enumerate(docs):
-            if "page" not in doc.metadata:
-                doc.metadata["page"] = i + 1
-        return docs
+        from backend.pdf_extraction import extract_pdf
+        return extract_pdf(path)
 
     def supported_extensions(self) -> set[str]:
         return {".pdf"}

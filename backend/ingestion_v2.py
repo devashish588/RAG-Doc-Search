@@ -151,11 +151,21 @@ def ingest_document_v2(
             ingestion_job.mark_running()
             ingestion_job.configuration_snapshot = get_ingestion_config_snapshot()
 
+        from backend.ingestion import _update
+        _update(document_id, status="processing", message="Extracting document content; PDF OCR may take a few minutes.", error=None)
+
         # Load document
+        from backend.local_inference import release_idle_model
+        release_idle_model()
         log_event(INGESTION_EVENTS["document_loaded"], document_id)
         langchain_docs, doc_metadata = load_document(stored_path)
         if not langchain_docs:
             raise ValueError("No content extracted from document")
+        import json
+        extraction_summary = json.loads(langchain_docs[0].metadata.get("pdf_summary", "null"))
+        if extraction_summary:
+            from backend.ingestion import _update
+            _update(document_id, extraction_summary=extraction_summary)
 
         # Normalize
         log_event(INGESTION_EVENTS["document_normalized"], document_id)
@@ -263,18 +273,34 @@ def ingest_document_v2(
             log.warning("Failed to build BM25 index for document %s: %s", document_id, exc)
             raise RuntimeError(f"BM25 index build failed: {exc}") from exc
 
+        # Ordinary uploads need the same source-only visual retrieval support
+        # as text retrieval. Hints remain separate from quoted source facts.
+        if extraction_summary and extraction_summary.get('visual_pages'):
+            from backend.visual_ingestion import build_hints
+            def visual_progress(number, total):
+                _update(document_id, status='indexing',
+                    message=f'Preparing image search: page {number}/{total}.', progress_pct=99.0)
+            hints = build_hints(document_id, filename, extraction_summary, visual_progress)
+            extraction_summary['visual_hints'] = hints
+            _update(document_id, extraction_summary=extraction_summary)
+
         # Mark job complete
         if ingestion_job:
             ingestion_job.mark_complete()
 
         total_kept = len(langchain_chunks)
+        coverage_note = ""
+        if extraction_summary and extraction_summary.get("visual_pages"):
+            hints = extraction_summary.get('visual_hints', {})
+            coverage_note = (f" Image search: {hints.get('status', 'unavailable')} "
+                             f"({hints.get('pages', 0)} pages). Images are checked when answering.")
         _update(
             document_id,
             status="complete",
             chunks_indexed=count,
             total_chunks=total_kept,
             progress_pct=100.0,
-            message=f"Indexed {count} chunks.",
+            message=f"Indexed {count} chunks.{coverage_note}",
             error=None,
         )
 

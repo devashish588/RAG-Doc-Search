@@ -28,20 +28,20 @@ from langchain_core.documents import Document
 # Loader Tests
 # ---------------------------------------------------------------------------
 
-def test_pdf_loader():
-    """Test PDF loader with a simple PDF."""
-    # Use a valid minimal PDF
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
-        # Minimal valid PDF (single page, empty)
-        f.write(b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 12 Tf 100 700 Td (Test) Tj ET\nendstream\nendobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000218 00000 n \ntrailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n295\n%%EOF")
-        path = Path(f.name)
+def test_pdf_loader(tmp_path):
+    """Valid PDF pages must carry one-based physical citation numbers."""
+    from pypdf import PdfWriter
 
+    path = tmp_path / "two_pages.pdf"
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.add_blank_page(width=612, height=792)
+    writer.write(path)
     loader = PDFLoader()
     assert ".pdf" in loader.supported_extensions()
     docs = loader.load(path)
-    assert isinstance(docs, list)
-    # Should have at least one document
-    path.unlink()
+    assert len(docs) == 2
+    assert [doc.metadata["page"] for doc in docs] == [1, 2]
 
 
 def test_text_loader():
