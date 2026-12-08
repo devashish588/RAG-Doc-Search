@@ -20,7 +20,11 @@ EXTRACTION_VERSION = 2
 def _ocr_engine():
     from rapidocr import RapidOCR
     return RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": 1,
-                            "EngineConfig.onnxruntime.inter_op_num_threads": 1})
+                            "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+                            # The arena pre-allocates and never releases memory per
+                            # inference call (confirmed: ~75MB held after a single
+                            # extraction here, unaffected by gc.collect()).
+                            "EngineConfig.onnxruntime.enable_cpu_mem_arena": False})
 
 
 def _write_json(path, data):
@@ -267,14 +271,25 @@ def extract_pdf(path: Path) -> list[Document]:
                 entry['warnings'].append(f'Table extraction failed: {type(exc).__name__}: {exc}')
             entry['table_count'] = len(entry['tables'])
             _write_json(evidence_path,entry)
-            pages.append(entry)
+            # Keep only what the manifest's summary and visual_ingestion.build_hints
+            # need in memory for the rest of this (possibly 100+ page) document.
+            # The full entry - every OCR line, table cell and duplicate raw_text -
+            # is already on disk at evidence_path; re-reading it there is cheap,
+            # holding it in RAM for every remaining page is not.
+            pages.append(dict(page=entry['page'],width=entry['width'],height=entry['height'],
+                extracted_characters=entry['extracted_characters'],ocr_used=entry['ocr_used'],
+                table_count=entry['table_count'],visual_interpretation=entry['visual_interpretation'],
+                warning_count=len(entry['warnings']),unknown_glyphs=bool(entry['unknown_glyphs']),
+                potential_math_layout=entry['potential_math_layout'],page_asset=entry['page_asset'],
+                evidence_path=entry['evidence_path'],normalized_native_text=entry['normalized_native_text'],
+                regions=[dict(bbox=r['bbox'],native_text=r['native_text']) for r in entry['regions']]))
     summary = dict(extraction_version=EXTRACTION_VERSION,page_count=len(pages),
         text_pages=sum(p['extracted_characters']>0 for p in pages),ocr_pages=sum(p['ocr_used'] for p in pages),
         empty_pages=[p['page'] for p in pages if not p['extracted_characters']],
         table_count=sum(p['table_count'] for p in pages),
         visual_pages=sum(p['visual_interpretation']=='not_available' for p in pages),
         visual_semantics_complete=not any(p['visual_interpretation']=='not_available' for p in pages),
-        warning_count=sum(len(p['warnings']) for p in pages),
+        warning_count=sum(p['warning_count'] for p in pages),
         unknown_glyph_pages=[p['page'] for p in pages if p['unknown_glyphs']],
         potential_math_layout_pages=[p['page'] for p in pages if p['potential_math_layout']],
         manifest_path=str(asset_dir/'manifest.json'))
@@ -284,4 +299,9 @@ def extract_pdf(path: Path) -> list[Document]:
         document.metadata['pdf_summary'] = json.dumps(summary)
     _write_json(asset_dir/'documents.json',
                 [dict(page_content=d.page_content,metadata=d.metadata) for d in documents])
+    if summary['ocr_pages']:
+        # The loaded OCR models are the dominant memory cost of extraction
+        # (confirmed: >100MB) and this worker may sit idle for a long time
+        # before the next upload; don't keep them resident until then.
+        getattr(_ocr_engine, 'cache_clear', lambda: None)()
     return documents
