@@ -93,6 +93,24 @@ def _regions(page):
     return regions
 
 
+def _cached_documents(asset_dir: Path, digest: str) -> list[Document] | None:
+    """Reuse a prior extraction of these exact PDF bytes, skipping OCR, table
+    detection and page/region rendering entirely. None of that work depends
+    on anything but the file's own content, so a content-hash cache hit is
+    exactly the same result a fresh extraction would produce."""
+    documents_path, manifest_path = asset_dir/'documents.json', asset_dir/'manifest.json'
+    if not documents_path.is_file() or not manifest_path.is_file():
+        return None
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        if manifest.get('schema_version') != EXTRACTION_VERSION or manifest.get('document_sha256') != digest:
+            return None
+        raw = json.loads(documents_path.read_text(encoding='utf-8'))
+        return [Document(page_content=d['page_content'], metadata=d['metadata']) for d in raw]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def extract_pdf(path: Path) -> list[Document]:
     path = Path(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -100,6 +118,9 @@ def extract_pdf(path: Path) -> list[Document]:
     asset_dir,cache_dir = root/digest,root/'ocr_cache'
     asset_dir.mkdir(parents=True,exist_ok=True)
     cache_dir.mkdir(parents=True,exist_ok=True)
+    cached = _cached_documents(asset_dir, digest)
+    if cached is not None:
+        return cached
     documents, pages = [], []
     with pymupdf.open(path) as pdf:
         if pdf.needs_pass:
@@ -261,4 +282,6 @@ def extract_pdf(path: Path) -> list[Document]:
                                              source=str(path),summary=summary,pages=pages))
     for document in documents:
         document.metadata['pdf_summary'] = json.dumps(summary)
+    _write_json(asset_dir/'documents.json',
+                [dict(page_content=d.page_content,metadata=d.metadata) for d in documents])
     return documents
