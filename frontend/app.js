@@ -245,8 +245,10 @@ function renderReferencePhotos(data) {
 }
 
 function renderCitationHighlights(data) {
-  const citations = (data.citations || [])
-    .filter(c => c.highlight_boxes && c.highlight_boxes.length && c.chunk_id && c.page);
+  // Show the cited page even when this chunk has no highlight_boxes (an
+  // older index from before this feature, or a table/OCR chunk that's out
+  // of scope for highlighting) — a plain page beats showing nothing.
+  const citations = (data.citations || []).filter(c => c.chunk_id && c.page);
   if (!citations.length) return null;
   const wrap = document.createElement('div');
   const seen = new Set();
@@ -256,11 +258,15 @@ function renderCitationHighlights(data) {
     const key = id + '-' + c.page;
     if (seen.has(key)) return;
     seen.add(key);
+    const matches = citations.filter(other =>
+      String(other.chunk_id).split(':')[0] === id && other.page === c.page);
+    const boxes = matches.flatMap(m => m.highlight_boxes || []);
     const url = API_BASE + '/v1/documents/' + id + '/evidence/' + c.page + '/assets/page-' + c.page + '.png';
     const figure = document.createElement('figure');
     figure.className = 'evidence-highlight';
     const caption = document.createElement('figcaption');
-    caption.textContent = safeText(c.source) + ' · page ' + c.page + ' — answer drawn from the highlighted lines';
+    caption.textContent = safeText(c.source) + ' · page ' + c.page +
+      (boxes.length ? ' — answer drawn from the highlighted lines' : ' — answer drawn from this page');
     const frame = document.createElement('div');
     frame.className = 'evidence-frame';
     const image = document.createElement('img');
@@ -269,18 +275,16 @@ function renderCitationHighlights(data) {
     image.loading = 'lazy';
     image.addEventListener('error', () => { figure.hidden = true; });
     frame.appendChild(image);
-    citations
-      .filter(other => String(other.chunk_id).split(':')[0] === id && other.page === c.page)
-      .forEach(match => (match.highlight_boxes || []).forEach(box => {
-        const [x0, y0, x1, y1] = box;
-        const mark = document.createElement('div');
-        mark.className = 'evidence-mark';
-        mark.style.left = (x0 * 100) + '%';
-        mark.style.top = (y0 * 100) + '%';
-        mark.style.width = ((x1 - x0) * 100) + '%';
-        mark.style.height = ((y1 - y0) * 100) + '%';
-        frame.appendChild(mark);
-      }));
+    boxes.forEach(box => {
+      const [x0, y0, x1, y1] = box;
+      const mark = document.createElement('div');
+      mark.className = 'evidence-mark';
+      mark.style.left = (x0 * 100) + '%';
+      mark.style.top = (y0 * 100) + '%';
+      mark.style.width = ((x1 - x0) * 100) + '%';
+      mark.style.height = ((y1 - y0) * 100) + '%';
+      frame.appendChild(mark);
+    });
     figure.append(caption, frame);
     wrap.appendChild(figure);
   });
