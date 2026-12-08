@@ -244,12 +244,58 @@ function renderReferencePhotos(data) {
   panel.hidden = seen.size === 0;
 }
 
+function renderCitationHighlights(data) {
+  const citations = (data.citations || [])
+    .filter(c => c.highlight_boxes && c.highlight_boxes.length && c.chunk_id && c.page);
+  if (!citations.length) return null;
+  const wrap = document.createElement('div');
+  const seen = new Set();
+  citations.forEach(c => {
+    const id = String(c.chunk_id).split(':')[0];
+    if (!/^[a-f0-9]{32}$/.test(id)) return;
+    const key = id + '-' + c.page;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const url = API_BASE + '/v1/documents/' + id + '/evidence/' + c.page + '/assets/page-' + c.page + '.png';
+    const figure = document.createElement('figure');
+    figure.className = 'evidence-highlight';
+    const caption = document.createElement('figcaption');
+    caption.textContent = safeText(c.source) + ' · page ' + c.page + ' — answer drawn from the highlighted lines';
+    const frame = document.createElement('div');
+    frame.className = 'evidence-frame';
+    const image = document.createElement('img');
+    image.src = url;
+    image.alt = 'Original PDF page: ' + caption.textContent;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => { figure.hidden = true; });
+    frame.appendChild(image);
+    citations
+      .filter(other => String(other.chunk_id).split(':')[0] === id && other.page === c.page)
+      .forEach(match => (match.highlight_boxes || []).forEach(box => {
+        const [x0, y0, x1, y1] = box;
+        const mark = document.createElement('div');
+        mark.className = 'evidence-mark';
+        mark.style.left = (x0 * 100) + '%';
+        mark.style.top = (y0 * 100) + '%';
+        mark.style.width = ((x1 - x0) * 100) + '%';
+        mark.style.height = ((y1 - y0) * 100) + '%';
+        frame.appendChild(mark);
+      }));
+    figure.append(caption, frame);
+    wrap.appendChild(figure);
+  });
+  return wrap.children.length ? wrap : null;
+}
+
 function renderChunks(data) {
   renderReferencePhotos(data);
   resultsBox.innerHTML = '';
+  const highlights = renderCitationHighlights(data);
+  if (highlights) resultsBox.appendChild(highlights);
   const chunks = data.retrieved_chunks || [];
   if (!chunks.length) {
-    resultsBox.innerHTML = '<div class="muted">No matching chunks found.</div>';
+    resultsBox.appendChild(Object.assign(document.createElement('div'),
+      {className: 'muted', textContent: 'No matching chunks found.'}));
     return;
   }
   const diagnostics = document.createElement('details');

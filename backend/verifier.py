@@ -6,6 +6,7 @@ Provides:
 - Citation mapping for supported claims
 - Grounding metrics (ratio, citation coverage, citation accuracy)
 """
+import json
 import logging
 import re
 from dataclasses import dataclass
@@ -15,6 +16,17 @@ from backend.interfaces import BaseVerifier, RetrievalResult
 from backend.vector_store import get_embeddings
 
 log = logging.getLogger(__name__)
+
+
+def _evidence_boxes(ev: Optional[RetrievalResult]) -> Optional[list]:
+    """Decode a RetrievalResult's highlight_boxes metadata, if present."""
+    raw = ev.metadata.get("highlight_boxes") if ev else None
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -39,6 +51,7 @@ class VerifiedClaim:
     source: Optional[str] = None
     page: Optional[int] = None
     chunk_id: Optional[str] = None
+    highlight_boxes: Optional[list] = None
     has_inline_citation: bool = False
 
 
@@ -279,6 +292,7 @@ class CitationVerifier(BaseVerifier):
                     "page": vc.page,
                     "chunk_id": vc.chunk_id,
                     "verdict": vc.verdict,
+                    "highlight_boxes": vc.highlight_boxes,
                 })
             elif vc.verdict == "unsupported":
                 citations.append({
@@ -287,6 +301,7 @@ class CitationVerifier(BaseVerifier):
                     "page": None,
                     "chunk_id": None,
                     "verdict": vc.verdict,
+                    "highlight_boxes": None,
                 })
 
         return {
@@ -366,6 +381,7 @@ class CitationVerifier(BaseVerifier):
                 source=ev.source if ev else None,
                 page=ev.metadata.get("page") if ev else None,
                 chunk_id=ev.chunk_id if ev else None,
+                highlight_boxes=_evidence_boxes(ev),
                 has_inline_citation=claim.get("has_inline_citation", False),
             ))
 
@@ -411,6 +427,7 @@ class CitationVerifier(BaseVerifier):
                 source=best_ev.source if best_ev else None,
                 page=best_ev.metadata.get("page") if best_ev else None,
                 chunk_id=best_ev.chunk_id if best_ev else None,
+                highlight_boxes=_evidence_boxes(best_ev),
                 has_inline_citation=claim.get("has_inline_citation", False),
             ))
         return verified

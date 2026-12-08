@@ -90,6 +90,7 @@ class Citation(BaseModel):
     verdict: str = "supported"  # "supported" | "unsupported"
     text_snippet: str | None = None
     text_snippet: str = ""  # backward compat (Phase 3 tests)
+    highlight_boxes: list[list[float]] | None = None  # [x0,y0,x1,y1] fractions (0..1) of the page, one per matched line
 
 
 class GroundingMetrics(BaseModel):

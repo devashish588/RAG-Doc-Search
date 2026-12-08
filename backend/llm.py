@@ -147,6 +147,12 @@ def generate_answer(query: str, results: list[SearchResult], *, system_prompt: s
                      if system_prompt is not None else _messages(query, results)),
         "max_tokens": 768,
         "temperature": 0.0,
+        # Groq's gpt-oss reasoning models spend a large, variable chunk of
+        # the completion budget on internal reasoning before the visible
+        # answer. "low" cuts that overhead (~65% fewer completion tokens
+        # in testing, same answer quality) which directly raises how many
+        # requests fit under the provider's tokens-per-minute limit.
+        **({"reasoning_effort": "low"} if LLM_PROVIDER == "groq" else {}),
     }
     req = request.Request(
         f"{LLM_BASE_URL}/chat/completions",
@@ -236,8 +242,9 @@ def diagnostic_groq_ping() -> dict:
     payload = {
         "model": LLM_MODEL,
         "messages": [{"role": "user", "content": "Reply with exactly: GROQ_OK"}],
-        "max_tokens": 16,
+        "max_tokens": 32,
         "temperature": 0.0,
+        **({"reasoning_effort": "low"} if LLM_PROVIDER == "groq" else {}),
     }
     req = request.Request(
         f"{LLM_BASE_URL}/chat/completions",

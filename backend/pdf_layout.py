@@ -132,5 +132,40 @@ class PageLayout:
                 previous_block=key[0]
         return '\n'.join(lines)
 
+    def lines(self):
+        """Whole-page text plus each line's bbox and offset range, for
+        mapping a later chunk's character span back to a page region.
+        Mirrors text()'s clip=None grouping exactly, so offsets line up
+        with what text() returns for the same page."""
+        rect = self.page.rect * self.page.derotation_matrix
+        chars = [c for c in self.chars if rect.contains(pymupdf.Point(
+            (c['bbox'][0]+c['bbox'][2])/2, (c['bbox'][1]+c['bbox'][3])/2))]
+        groups = {}
+        for char in chars:
+            groups.setdefault((char['block'], char['line']), []).append(char)
+        pieces = []
+        previous_block = None
+        for key, group in sorted(groups.items()):
+            group.sort(key=lambda c: c['bbox'][0])
+            text = _compose(group)
+            if not text.strip():
+                continue
+            if previous_block is not None and key[0] != previous_block:
+                pieces.append(('', None))
+            bbox = (min(c['bbox'][0] for c in group), min(c['bbox'][1] for c in group),
+                    max(c['bbox'][2] for c in group), max(c['bbox'][3] for c in group))
+            pieces.append((text.strip(), bbox))
+            previous_block = key[0]
+        parts, records, offset = [], [], 0
+        for piece_text, bbox in pieces:
+            if parts:
+                parts.append('\n')
+                offset += 1
+            parts.append(piece_text)
+            if bbox is not None:
+                records.append(dict(start=offset, end=offset+len(piece_text), bbox=list(bbox)))
+            offset += len(piece_text)
+        return ''.join(parts), records
+
     def warnings(self, text):
         return sorted(set(c for c in text if _unknown(c)))

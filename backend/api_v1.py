@@ -204,6 +204,18 @@ def _extract_retrieved_chunks(
     return chunks
 
 
+def _decode_highlight_boxes(metadata: dict[str, Any]) -> list | None:
+    """Decode a chunk's highlight_boxes metadata (stored as a JSON string)."""
+    import json
+    raw = metadata.get('highlight_boxes')
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 def _build_citations_from_verification(verification_result: dict[str, Any]) -> list[SchemaCitation]:
     """Build citations from verification output."""
     citations = []
@@ -215,6 +227,7 @@ def _build_citations_from_verification(verification_result: dict[str, Any]) -> l
             chunk_id=cite.get("chunk_id"),
             verdict=cite.get("verdict", "unsupported"),
             text_snippet=cite.get("claim", "")[:200],
+            highlight_boxes=cite.get("highlight_boxes"),
         ))
     return citations
 
@@ -408,13 +421,15 @@ def _ask_v1_sync(request: AskRequest) -> AskResponse:
                         citations.append(SchemaCitation(claim=claim['text'],source=r.source,
                             page=r.metadata.get('page'),chunk_id=r.chunk_id,
                             verdict='rule_supported' if local.get('grounding_status')=='source_rule_checked' else 'model_supported',
-                            text_snippet=proof.get('quote') or 'Image evidence: '+proof.get('url','')))
+                            text_snippet=proof.get('quote') or 'Image evidence: '+proof.get('url',''),
+                            highlight_boxes=_decode_highlight_boxes(r.metadata)))
             else:
                 for index in local.get('citations',[]):
                     r=eval_context[index-1]
                     citations.append(SchemaCitation(claim=search_res.answer,source=r.source,
                         page=r.metadata.get('page'),chunk_id=r.chunk_id,verdict='unverified',
-                        text_snippet=r.content[:200]))
+                        text_snippet=r.content[:200],
+                        highlight_boxes=_decode_highlight_boxes(r.metadata)))
         from backend.answer_composer import compose
         composed, composed_status, local, mode = compose(request.question,search_res.answer,
             search_res.inference_status or 'failed',local)

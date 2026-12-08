@@ -1,0 +1,555 @@
+[
+  {
+    "id": "s01",
+    "kind": "table",
+    "question": "According to the plant adaptation chart, what type of roots does lotus have?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "fibrous"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nAccording to the plant adaptation chart, the lotus has **fibrous roots**. [1] [5]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s02",
+    "kind": "table",
+    "question": "According to the plant adaptation chart, what are the characteristics of the lotus stem?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "hollow"
+      ],
+      [
+        "flexible"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Characteristics of the Lotus Stem**\n\nThe lotus stem is described as **hollow and flexible**. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s03",
+    "kind": "table",
+    "question": "What are the characteristics of lotus leaves in the plant adaptation chart?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "large"
+      ],
+      [
+        "round"
+      ],
+      [
+        "waxy"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Characteristics of Lotus Leaves**\n\n- Large and round with a waxy layer. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "medium",
+    "abstained": false
+  },
+  {
+    "id": "s04",
+    "kind": "text",
+    "question": "Why can dodder or cuscuta not perform photosynthesis?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "leafless"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Why dodder (cuscuta) cannot perform photosynthesis**\n\nDodder is a parasitic plant that lacks chlorophyll, the pigment required for photosynthesis. Its entire body consists of yellow, wire\u2011like stems and it is leafless, so it has no photosynthetic organs. Instead, dodder relies on haustorial roots that penetrate the host plant\u2019s conducting vessels to absorb water and nutrients. Because it cannot produce its own food, it depends entirely on the host plant for sustenance. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s05",
+    "kind": "text",
+    "question": "What adaptation helps frogs and ducks use their legs like oars?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "webbed"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Adaptation that helps frogs and ducks use their legs like oars**\n\nThe webbed toes of frogs and ducks allow their legs to function as oars, enabling efficient swimming. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s06",
+    "kind": "text",
+    "question": "Which biologist proposed the theory of survival of the fittest?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "darwin"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe theory of survival of the fittest was proposed by the biologist **Charles Darwin**\u30101\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s07",
+    "kind": "table",
+    "question": "What is the scientific name of the dog in the Living Things table?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "canis lupus familiaris"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Scientific name of the dog**\n\nThe dog listed in the Living Things table has the scientific name **Canis lupus familiaris**\u30101\u3011\u30105\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s08",
+    "kind": "table",
+    "question": "What is the scientific name of cow in the Living Things table?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "bos taurus"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Scientific name of cow**\n\nThe cow listed in the Living Things table has the scientific name **Bos taurus**\u30101\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s09",
+    "kind": "table",
+    "question": "What is the scientific name of jowar?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [
+      [
+        "sorghum bicolor"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Scientific name of jowar**\n\nThe scientific (binomial) name of jowar is **Sorghum bicolor**\u30101\u3011\u30102\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "s10",
+    "kind": "unanswerable",
+    "question": "What is the serial number of the spacecraft used to take the textbook cover photograph?",
+    "source": "7th class General Science Mini Book.pdf",
+    "expected": [],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "medium",
+    "abstained": true
+  },
+  {
+    "id": "m01",
+    "kind": "text",
+    "question": "What is the point of concurrence of the angle bisectors of a triangle called?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "incentre",
+        "incenter"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe point where the three angle bisectors of a triangle intersect is called the **incentre**.  \n\n[1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m02",
+    "kind": "text",
+    "question": "What is the point of concurrence of perpendicular bisectors of the sides of a triangle called?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "circumcentre",
+        "circumcenter"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**The point of concurrence of the perpendicular bisectors of the sides of a triangle is called the circumcentre.** [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m03",
+    "kind": "text",
+    "question": "Into how many equal parts does an angle bisector divide an angle?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "two",
+        "2"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nAn angle bisector divides an angle into **two equal parts**.  \n[1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m04",
+    "kind": "text",
+    "question": "In the construction example for triangle XYZ, what is the length of side XY in cm?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "6"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nIn the construction example for triangle XYZ, the length of side **XY** is **6\u202fcm**\u30105\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m05",
+    "kind": "text",
+    "question": "In the construction example for triangle XYZ, what is the length of side YZ in cm?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "4"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe example only gives the base \\(YX = 6\\;\\text{cm}\\) and the two angles at \\(X\\) and \\(Y\\) (\\(30^\\circ\\) and \\(100^\\circ\\)).  \nWith this information alone the length of side \\(YZ\\) cannot be calculated \u2013 additional data (such as the length of another side or the third angle) would be required.  \n\nSo, based on the provided context, the length of side \\(YZ\\) is **undetermined**.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m06",
+    "kind": "text",
+    "question": "In the construction example for triangle XYZ, which side is the longest?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [
+      [
+        "xy"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nIn the construction example for triangle XYZ, the side **XY** is the longest side. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "m07",
+    "kind": "unanswerable",
+    "question": "What is the name and home address of the student who owns this PDF?",
+    "source": "7th class Mathematics Mini Book.pdf",
+    "expected": [],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "medium",
+    "abstained": true
+  },
+  {
+    "id": "i01",
+    "kind": "math",
+    "question": "In the example five raised to the power four, what is the base and what is the index?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "5",
+        "five"
+      ],
+      [
+        "4",
+        "four"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nIn the expression \\(5^{4}\\):\n\n- **Base:** 5  \n- **Index (exponent):** 4  \n\n[1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "i02",
+    "kind": "math",
+    "question": "What is the value of five raised to the fourth power in the example?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "625"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe value of five raised to the fourth power is **625**.  \nThis is shown in the example where \\(5^{4} = 5 \\times 5 \\times 5 \\times 5 = 625\\)\u30101\u3011\u30102\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "i03",
+    "kind": "text",
+    "question": "What is the second power of any number called?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "square"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**The second power of any number is called its square.**  \nThis is stated in the provided material: \u201cThe second power of any number is the square of that number\u201d [1].",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "i04",
+    "kind": "text",
+    "question": "What is the third power of any number called?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "cube"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**The third power of any number is called its cube.**  \nThis is stated in the text where it says: \u201cThe third power of any number is the cube of that number\u201d [2].",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "i05",
+    "kind": "table",
+    "question": "In row i of the Practice Set 26 table, what is the value of three raised to the fourth power?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "81"
+      ]
+    ],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "medium",
+    "abstained": true
+  },
+  {
+    "id": "i06",
+    "kind": "table",
+    "question": "In row iv of the Practice Set 26 table, what fraction is listed in the Value column?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [
+      [
+        "81"
+      ],
+      [
+        "2401"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nIn row\u202f(iv) of the Practice Set\u202f26 table, the Value column lists the fraction **81/2401**\u30101\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "i07",
+    "kind": "unanswerable",
+    "question": "What mark did student Rohan receive on this performance checker?",
+    "source": "7th class Mathematics Performace Checker.pdf",
+    "expected": [],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "low",
+    "abstained": true
+  },
+  {
+    "id": "w01",
+    "kind": "diagram",
+    "question": "In figure 7.2, what distance in metres is marked on segment AB?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "500"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe distance marked on segment **AB** is **500\u202fmetres**\u30101\u3011\u30102\u3011.",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "w02",
+    "kind": "diagram",
+    "question": "In figure 7.2, how many minutes are marked for segment BC?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "11",
+        "eleven"
+      ]
+    ],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "medium",
+    "abstained": true
+  },
+  {
+    "id": "w03",
+    "kind": "text",
+    "question": "What is the actual total distance Ranjit traversed from home to school?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "1500",
+        "1,500"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nThe actual total distance Ranjit traversed from home to school is **1500\u202fmetres**.  \nThis is obtained by adding the distances of the three segments he walked:  \nAB\u202f=\u202f500\u202fm, BC\u202f=\u202f700\u202fm, CD\u202f=\u202f300\u202fm, giving 500\u202fm\u202f+\u202f700\u202fm\u202f+\u202f300\u202fm\u202f=\u202f1500\u202fm [1].",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "w04",
+    "kind": "text",
+    "question": "What is Ranjit's total time from home to school in minutes?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "25",
+        "twenty-five",
+        "twenty five"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Answer**\n\nRanjit\u2019s total time from home to school is **25 minutes**.  \nThis is obtained by adding the times for each segment: 8\u202fmin (AB) + 11\u202fmin (BC) + 6\u202fmin (CD) = 25\u202fmin [1].",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "medium",
+    "abstained": false
+  },
+  {
+    "id": "w05",
+    "kind": "text",
+    "question": "What is Ranjit's displacement AD from home to school in metres?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "1000",
+        "1,000"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Ranjit\u2019s displacement AD from home to school is 1000 metres**\u30101\u3011\u30103\u3011",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "w06",
+    "kind": "text",
+    "question": "Is displacement a scalar quantity or a vector quantity?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "vector"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "**Displacement is a vector quantity.**  \nIt is defined as the minimum distance traversed in a particular direction along a straight line, and both distance and direction are taken into account. This makes displacement a vector, unlike distance which is a scalar. [1] [3]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "high",
+    "abstained": false
+  },
+  {
+    "id": "w07",
+    "kind": "text",
+    "question": "What metal strip is used in the lightning conductor?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [
+      [
+        "copper"
+      ]
+    ],
+    "http_status": 200,
+    "status": "answered",
+    "answer": "Based on the indexed documents:\n\n8.8 Lightning conductor Whenever an electrically charged cloud passes over the building, the electric charges flowing towards the building are conducted into the ground through the copper strip, and damage to the building is prevented. [1]\n\nThe lightning conductor is a device used for protection from a lightning strike. [1]",
+    "answer_contains_expected_terms": true,
+    "confidence_level": "medium",
+    "abstained": false
+  },
+  {
+    "id": "w08",
+    "kind": "unanswerable",
+    "question": "What is Ranjit's school telephone number?",
+    "source": "worst_cases_7th_science.pdf",
+    "expected": [],
+    "http_status": 200,
+    "status": "insufficient_context",
+    "answer": "I don't have enough evidence in the provided documents to answer this reliably.",
+    "answer_contains_expected_terms": false,
+    "confidence_level": "medium",
+    "abstained": true
+  }
+]

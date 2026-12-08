@@ -110,6 +110,18 @@ def extract_pdf(path: Path) -> list[Document]:
             text = layout.text()
             raw = page.get_text(sort=True)
             bounds = _bounds(page)
+            # line_boxes maps chunk-text offsets to regions on this page's
+            # asset image, as fractions (0..1) of the page so the frontend
+            # can place a highlight without any DPI/origin math. Only trusted
+            # when it reproduces text() exactly; otherwise a chunk could point
+            # at the wrong region of the page, which is worse than no highlight.
+            lines_text, line_boxes = layout.lines()
+            if lines_text != text:
+                line_boxes = []
+            for record in line_boxes:
+                x0, y0, x1, y1 = record['bbox']
+                record['bbox'] = [(x0-bounds.x0)/bounds.width, (y0-bounds.y0)/bounds.height,
+                                   (x1-bounds.x0)/bounds.width, (y1-bounds.y0)/bounds.height]
             page_asset = asset_dir/f'page-{number}.png'
             _render(page,bounds,110).save(page_asset)
             evidence_path = asset_dir/f'page-{number}.json'
@@ -118,7 +130,8 @@ def extract_pdf(path: Path) -> list[Document]:
                         extraction_version=EXTRACTION_VERSION,content_type='text',
                         extraction_method='native_layout',image_count=images,vector_path_count=drawings,
                         page_asset=str(page_asset),evidence_path=str(evidence_path),
-                        region_bbox=json.dumps(list(bounds)),coordinate_space='unrotated_pdf_points')
+                        region_bbox=json.dumps(list(bounds)),coordinate_space='unrotated_pdf_points',
+                        line_boxes=json.dumps(line_boxes))
             entry = dict(page=number,rotation=page.rotation,width=bounds.width,height=bounds.height,
                          native_characters=len(text),raw_text=raw,normalized_native_text=text,
                          unknown_glyphs=layout.warnings(text),image_count=images,vector_path_count=drawings,
@@ -170,6 +183,7 @@ def extract_pdf(path: Path) -> list[Document]:
             if not text.strip() and supplemental:
                 text = '\n'.join(v['text'] for v in supplemental)
                 meta['extraction_method'] = 'local_ocr'
+                meta['line_boxes'] = '[]'  # native line map no longer matches this text
             entry['extracted_characters'] = len(text)+entry['ocr_characters'] if meta['extraction_method'] != 'local_ocr' else len(text)
             documents.append(Document(page_content=text,metadata=dict(meta)))
             if meta['extraction_method'] != 'local_ocr':
