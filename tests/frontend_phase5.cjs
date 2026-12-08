@@ -3,6 +3,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 class Element {
   constructor(tag='div') { this.tagName=tag; this.children=[]; this.textContent=''; this.innerHTML=''; this.value=''; this.disabled=false; this.attributes={}; this.style={}; }
+  replaceChildren(...children) { this.children=children; }
   appendChild(child) { this.children.push(child); return child; }
   append(...children) { this.children.push(...children); }
   addEventListener() {}

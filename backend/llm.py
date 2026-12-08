@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import socket
 import time
 from urllib import error, request
@@ -45,6 +46,47 @@ def _classify_url_error(exc) -> str:
     return "connection_error"
 
 
+def _parse_retry_after(exc: error.HTTPError, body_snippet: str) -> float:
+    """Seconds to wait before retrying a 429, capped to stay responsive."""
+    header_value = exc.headers.get("Retry-After") if exc.headers else None
+    if header_value:
+        try:
+            return min(float(header_value), 10.0)
+        except ValueError:
+            pass
+    match = re.search(r"try again in ([\d.]+)s", body_snippet)
+    if match:
+        try:
+            return min(float(match.group(1)), 10.0)
+        except ValueError:
+            pass
+    return 3.0
+
+
+def _retry_once(payload: dict, url: str) -> str | None:
+    """Single retry after a rate-limit wait. Does not touch the breaker:
+    a repeated 429 here is still a transient condition, not an outage."""
+    retry_req = request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {LLM_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": _USER_AGENT,
+        },
+        method="POST",
+    )
+    try:
+        with request.urlopen(retry_req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        content = data["choices"][0]["message"]["content"].strip()
+        get_circuit_breaker().record_success()
+        return content
+    except Exception as exc:
+        _diag.warning("llm_rate_limited_retry_failed: provider=%s exception=%s", LLM_PROVIDER, type(exc).__name__)
+        return None
+
+
 def _messages(query: str, results: list[SearchResult]) -> list[dict[str, str]]:
     context = "\n\n".join(
         f"[{i + 1}] {r.source}" + (f" (page {r.page})" if r.page else "") + f":\n{r.text}"
@@ -66,7 +108,7 @@ def _messages(query: str, results: list[SearchResult]) -> list[dict[str, str]]:
     ]
 
 
-def generate_answer(query: str, results: list[SearchResult]) -> str | None:
+def generate_answer(query: str, results: list[SearchResult], *, system_prompt: str | None = None) -> str | None:
     if not llm_available():
         _diag.warning(
             "llm_skip: provider=%s reason=no_api_key",
@@ -101,7 +143,8 @@ def generate_answer(query: str, results: list[SearchResult]) -> str | None:
 
     payload = {
         "model": LLM_MODEL,
-        "messages": _messages(query, results),
+        "messages": ([{"role": "system", "content": system_prompt}, {"role": "user", "content": query}]
+                     if system_prompt is not None else _messages(query, results)),
         "max_tokens": 768,
         "temperature": 0.0,
     }
@@ -146,6 +189,17 @@ def generate_answer(query: str, results: list[SearchResult]) -> str | None:
             LLM_PROVIDER, LLM_BASE_URL, LLM_MODEL, exc.code, reason, reason, elapsed_ms,
             type(exc).__name__, body_snippet,
         )
+        if exc.code == 429:
+            # A transient rate limit is not a provider outage: honor the
+            # provider's own Retry-After and give it one retry instead of
+            # tripping the breaker, which would otherwise silently degrade
+            # every other in-flight question to the extractive fallback.
+            retry_after = _parse_retry_after(exc, body_snippet)
+            _diag.info(
+                "llm_rate_limited_retry: provider=%s wait_seconds=%.2f", LLM_PROVIDER, retry_after,
+            )
+            time.sleep(retry_after)
+            return _retry_once(payload, req.full_url)
         breaker.record_failure()
         return None
     except error.URLError as exc:

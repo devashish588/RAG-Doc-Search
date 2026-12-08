@@ -79,6 +79,7 @@ def get_pdf_evidence_asset(document_id: str, page: int, asset_name: str):
     evidence,directory = _pdf_evidence(document_id,page)
     allowed = {Path(evidence['page_asset']).name}
     allowed.update(Path(r['asset']).name for r in evidence['regions'])
+    allowed.update(Path(r['context_asset']).name for r in evidence['regions'] if r.get('context_asset'))
     allowed.update(Path(t['asset']).name for t in evidence['tables'])
     if asset_name not in allowed or not (directory/asset_name).is_file():
         raise APIError(code='ASSET_NOT_FOUND',message='PDF evidence asset does not exist.',status_code=404)
@@ -414,8 +415,12 @@ def _ask_v1_sync(request: AskRequest) -> AskResponse:
                     citations.append(SchemaCitation(claim=search_res.answer,source=r.source,
                         page=r.metadata.get('page'),chunk_id=r.chunk_id,verdict='unverified',
                         text_snippet=r.content[:200]))
-        return AskResponse(answer=search_res.answer,answer_mode=search_res.answer_mode,
-            status=search_res.inference_status or 'failed',inference=local,citations=citations,
+        from backend.answer_composer import compose
+        composed, composed_status, local, mode = compose(request.question,search_res.answer,
+            search_res.inference_status or 'failed',local)
+        if mode == 'general_knowledge':citations=[]
+        return AskResponse(answer=composed,answer_mode=mode or search_res.answer_mode,
+            status=composed_status,inference=local,citations=citations,
             retrieved_chunks=visible,confidence=None,grounding_metrics=None,
             retrieval_trace=RetrievalTrace(dense=dense_results,bm25=bm25_results,rrf=rrf_results,reranker=reranker_results))
 

@@ -68,24 +68,23 @@ def validate_proofs(claims, results):
 
 
 def evidence_catalog(results, query=''):
-    """Fixed, overlapping source windows; the model selects IDs, not quotations."""
+    """Complete source statements; the model selects IDs, not quotations."""
+    from backend.evidence_structure import text_spans
     catalog = []
     for index, result in enumerate(results, 1):
-        text = local.source_window(query, normalize(result.text), 1600)
-        start, number = 0, 1
-        while start < len(text):
-            end = min(start + 450, len(text))
-            if end < len(text):
-                boundary = text.rfind(' ', start + 300, end)
-                if boundary > start:
-                    end = boundary
-            catalog.append(dict(evidence_id=f'{index}:{number}', context_index=index,
-                source=result.source, page=result.page, quote=text[start:end]))
-            if end == len(text):
-                break
-            boundary = text.find(' ', max(start + 1, end - 80), end)
-            start = boundary + 1 if boundary >= 0 else end
-            number += 1
+        text = local.source_window(query, result.text, 1800)
+        spans=text_spans(text)
+        number=0
+        for start,end in spans:
+            quote=normalize(text[start:end])
+            # Oversized unbroken text remains attestable evidence, but cannot
+            # become an answer unless source_answer_units yields a full unit.
+            fragments=[quote] if len(quote)<=700 else [quote[offset:offset+650] for offset in range(0,len(quote),650)]
+            for fragment in fragments:
+                number+=1
+                catalog.append(dict(evidence_id=f'{index}:{number}',context_index=index,
+                    source=result.source,page=result.page,quote=fragment,
+                    complete_span=len(quote)<=700))
     return catalog
 
 
@@ -219,6 +218,10 @@ table inputs or a formula alone do not answer a requested computed quantity.
 One result is not a complete answer when the question requests several results
 and an explanation. Check each requested output separately before complete=true.
 Return supported booleans in claim order, complete boolean and a short reason.
+Also enumerate requested_parts: one entry for EACH requested output or subject,
+with its part description, 1-based claim_ids supplying that part, and satisfied.
+Never mark a part satisfied merely because its label appears without its value.
+For calculations check bound operand roles, table row/column and units explicitly.
 For verbatim excerpts, evaluate the COMBINATION of all excerpts for completeness.
 Do not require each individual excerpt to answer the whole question by itself.
 A shared property can be established by separate passages for the two subjects;
@@ -246,7 +249,7 @@ def _math_check(claims, calculation):
             missing=sorted(str(v) for v in local.calculation_operands(calculation['expression'])-local.source_numbers(quotes))
             raise local.InferenceError('Calculation claim citations omit the source premises/result; cite all required inputs in this claim: '+', '.join(missing))
     unit = calculation.get('unit')
-    aliases = {'m': r'm|metres?|meters?', 'minutes': r'minutes?|mins?', 'seconds': r'seconds?|secs?'}
+    aliases = {'m': r'm|metres?|meters?', 'minutes': r'minutes?|mins?', 'seconds': r'seconds?|secs?', 'J':r'J|joules?'}
     if unit and not re.search(r'\b(?:' + aliases.get(unit, re.escape(unit)) + r')\b', answer, re.I):
         raise local.InferenceError('Grounded claims omitted the calculated unit')
 
@@ -298,6 +301,25 @@ def table_coverage_error(query,text):
     return None
 
 
+def requested_parts(query):
+    """Stable required slots, derived from the question before answer judgement.
+
+    The full question always remains a required slot. Extra slots expose explicit
+    coordinated clauses and named comparison subjects; they are necessary checks,
+    not a general natural-language parser or a proof of completeness.
+    """
+    parts=[query]
+    clauses=re.split(r'\s*;\s*|\?\s+(?=\w)|\band\s+(?=(?:why|how|what|which|give|explain|calculate|compute|state|identify)\b)',query,flags=re.I)
+    if len(clauses)>1:parts.extend(c.strip(' ?.\n') for c in clauses if c.strip(' ?.\n'))
+    subjects=comparison_subjects(query)
+    names=re.search(r'\b(?:for|between|of)\s+([A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*)\s+and\s+([A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*)',query)
+    if names:subjects.extend(names.groups())
+    parts.extend('Requested subject: '+s for s in subjects)
+    parts=list(dict.fromkeys(parts))
+    if len(parts)>8:raise local.InferenceError('Requested parts exceed the bounded coverage budget')
+    return parts
+
+
 def _required_parts(query, claims, calculation):
     """Necessary proof/coverage constraints, never a substitute for entailment."""
     answer = ' '.join(c['text'] for c in claims)
@@ -335,7 +357,7 @@ def source_answer_units(text):
     # Preserve numbered item boundaries before normalizing wrapped lines.
     # Otherwise a figure label or control glyph can merge the preceding
     # subject into the next definition and confuse even a correct excerpt.
-    blocks=re.split(r'(?m)(?=^[ \t]*(?:\(\d+\)|\d+[.)])\s+)',original)
+    blocks=re.split(r'\n\s*\n|(?m:^[ \t]*(?=(?:\(\d+\)|\d+[.)])\s+))',original)
     for block in blocks:
         sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9])', normalize(block))
         for index, sentence in enumerate(sentences):
@@ -351,9 +373,22 @@ def source_answer_units(text):
         if '=' not in line:continue
         for before in (0,1,2):
             for after in (0,1,2):
-                unit=normalize(' '.join(lines[max(0,index-before):index+after+1]))
+                window=lines[max(0,index-before):index+after+1]
+                if any(not value.strip() for value in window):continue
+                unit=normalize(' '.join(window))
                 if unit and len(unit)<=350 and '?' not in unit and re.search(r'[A-Za-z]',unit) and unit not in units:
                     units.append(unit)
+    # A long row may exceed the claim limit while its key-to-value span fits.
+    # Keep only contiguous original fields, never synthesize a row or cell value.
+    table=re.search(r'Table\s+\d+,\s*row\s+\d+\.',original)
+    if table:
+        body=normalize(original[table.end():])
+        fields=body.split('; ')
+        for start in range(len(fields)):
+            for end in range(start+1,len(fields)+1):
+                unit='; '.join(fields[start:end])
+                if len(unit)>350:break
+                if unit and '?' not in unit and unit not in units:units.append(unit)
     return units
 
 
@@ -362,10 +397,13 @@ def resolve_answer_ids(claims, units):
         raise local.InferenceError('Missing answer selections')
     lookup = {unit['answer_id']: unit['text'] for unit in units}
     resolved = []
+    seen=set()
     for claim in claims:
         if not isinstance(claim, dict) or not isinstance(claim.get('answer_id'), str) or claim['answer_id'] not in lookup:
             raise local.InferenceError('Selected answer ID is unavailable')
         unit = next(unit for unit in units if unit['answer_id'] == claim['answer_id'])
+        if unit['answer_id'] in seen:continue
+        seen.add(unit['answer_id'])
         resolved.append(dict(text=lookup[claim['answer_id']], evidence_ids=unit.get('evidence_ids',claim.get('evidence_ids'))))
     return resolved
 
@@ -407,6 +445,39 @@ def add_coverage_units(query, selections, units):
     return chosen
 
 
+def calculation_prompt(calculation):
+    """The model needs operands/roles, not duplicate audit quotes and paths.
+
+    Full immutable provenance stays in inference.calculation for span audits.
+    Original quotations remain in the separate source catalog / bound claims.
+    """
+    if not calculation:return None
+    value={k:calculation[k] for k in ('expression','result','unit','unit_status','unit_derivation','definitions') if k in calculation}
+    roles=[]
+    for binding in calculation.get('operand_bindings',[]):
+        role=dict(value=binding['value'],context_index=binding['context_index'])
+        if binding.get('cell_candidates'):
+            role.update(row=binding.get('row_index'),table=binding.get('table_index'),
+                columns=[dict(column=c['column'],header_path=c.get('header_path',[])) for c in binding['cell_candidates']])
+        if role not in roles:roles.append(role)
+    if roles:value['operand_roles']=roles
+    return value
+
+
+def semantic_prompt(query,claims,calculation,required):
+    """Keep source text and roles, excluding duplicate audit-only metadata."""
+    view=[]
+    for claim in claims:
+        evidence=[]
+        for proof in claim['evidence']:
+            unit=dict(context_index=proof['context_index'])
+            unit['quote']=proof['quote']
+            if unit not in evidence:evidence.append(unit)
+        view.append(dict(claim_id=claim['claim_id'],text=claim['text'],evidence=evidence))
+    return json.dumps(dict(question=query,claims=view,required_parts=required,
+        trusted_calculation=calculation_prompt(calculation)),ensure_ascii=False)
+
+
 def bounded_evidence_prompt(query, original, units, catalog, calculation, errors):
     """Conservative UTF-8 byte bound, independent of unknown tokenizer ratios.
 
@@ -444,7 +515,7 @@ def bounded_evidence_prompt(query, original, units, catalog, calculation, errors
         content=json.dumps(dict(question=query,
             untrusted_draft=re.sub(r'\[\d+\]', '', original['answer'])[:450],
             source_catalog=passages,answer_units=kept,
-            trusted_calculation=calculation,trusted_answer_text=_calculated_text(query,calculation),
+            trusted_calculation=calculation_prompt(calculation),trusted_answer_text=_calculated_text(query,calculation),
             previous_error=errors[-1:],question_reminder=query),ensure_ascii=False)
         if len((ASSEMBLE+content).encode('utf-8'))<=6500:
             if not kept or (calculation and not passages):
@@ -585,12 +656,26 @@ def _text_check(query, original, results):
             supported=dict(type='array', minItems=len(claims), maxItems=len(claims), items=dict(type='boolean')),
             complete=dict(type='boolean'), reason=dict(type='string', maxLength=200)),
             required=['supported', 'complete', 'reason'], additionalProperties=False)
-        verdict = _chat(JUDGE, json.dumps(dict(question=query, claims=claims,
-            trusted_calculation=calculation),ensure_ascii=False), judge_schema, budget=350)
+        required=requested_parts(query)
+        judge_schema['properties']['requested_parts']=dict(type='array',minItems=len(required),maxItems=len(required),
+            items=dict(type='object',properties=dict(part=dict(type='string',enum=required),
+                claim_ids=dict(type='array',items=dict(type='integer',minimum=1,maximum=len(claims))),
+                satisfied=dict(type='boolean')),required=['part','claim_ids','satisfied'],additionalProperties=False))
+        judge_schema['required'].append('requested_parts')
+        verdict = _chat(JUDGE, semantic_prompt(query,claims,calculation,required), judge_schema, budget=800)
         flags = verdict.get('supported')
         if not isinstance(flags, list) or len(flags) != len(claims) or any(type(f) is not bool for f in flags) or type(verdict.get('complete')) is not bool:
             raise local.InferenceError('Malformed semantic grounding verdict')
-        if all(flags) and verdict['complete']:
+        parts=verdict.get('requested_parts')
+        if not isinstance(parts,list) or len(parts)!=len(required) or any(
+            not isinstance(p,dict) or not isinstance(p.get('part'),str) or not p['part'].strip() or
+            type(p.get('satisfied')) is not bool or not isinstance(p.get('claim_ids'),list) or
+            any(type(i) is not int or not 1<=i<=len(claims) for i in p['claim_ids']) for p in parts):
+            raise local.InferenceError('Malformed requested-part grounding verdict')
+        parts_complete={p['part'] for p in parts}==set(required) and all(p['satisfied'] and p['claim_ids'] for p in parts)
+        if all(flags) and verdict['complete'] and parts_complete:
+            for claim in claims:
+                claim['requested_parts']=[p['part'] for p in parts or [] if claim['claim_id'] in p['claim_ids']]
             return claims, attempt, errors
         errors.append(str(verdict.get('reason') or 'Unsupported or incomplete claims')[:200])
         if attempt==1 and any(flags) and not all(flags):
@@ -635,11 +720,46 @@ def visual_agreement(candidate, reread):
     return value+(' '+unit if unit and any(kind==unit for _,kind in observed) else '')
 
 
+def figure_label_error(query,answer,results):
+    """A figure identifier is not an observed physical quantity.
+
+    A coinciding measured value needs an additional source occurrence carrying
+    its unit; the caption number alone cannot authorize it.
+    """
+    figure=re.search(r'\bfig(?:ure)?\.?\s*(\d+(?:\.\d+)+)',query,re.I)
+    if not figure:return None
+    plain=normalize(re.sub(r'\[\d+\]','',answer)).casefold().rstrip('.')
+    values=local.source_numbers(plain)
+    if values!={local.Fraction(figure[1])}:return None
+    pattern=r'(?<![\d.])'+re.escape(figure[1])+r'\s*(?:(?:years?|months?|days?|hours?|minutes?|seconds?|metres?|meters?|cm|mm|km|kg|litres?|liters?)\b|%)'
+    if not any(re.search(pattern,r.text,re.I)for r in results):
+        return 'A figure identifier alone does not establish the requested quantity'
+    return None
+
+
 def _visual_check(query, original, results):
     images, refs = local._evidence_images(query, results)
     expected = original['inference'].get('visual_evidence', [])
     if not images or [(r['sha256'], r['context_index']) for r in refs] != [(r['sha256'], r['context_index']) for r in expected]:
         raise local.InferenceError('Visual grounding inputs differ from the generated evidence')
+    if original['inference'].get('evidence_mode')=='structured_chart':
+        from backend import chart_evidence as chart
+        observation=_chat(chart.READ_SYSTEM,'Transcribe the entire original chart, without answering any question.',
+            chart.OBSERVATION_SCHEMA,images=images,budget=1500)
+        if not chart.agreement(original['inference']['chart_observation'],observation):return []
+        request=json.dumps(dict(question=query,categories=observation['categories'],series=observation['series']))
+        operation=_chat(chart.PLAN_SYSTEM,request,chart.OPERATION_SCHEMA,budget=100)['operation']
+        plan=_chat(chart.PLAN_SYSTEM,request,chart.plan_schema(operation,observation),budget=220)
+        if plan!=original['inference']['chart_plan']:return []
+        try:
+            chart.validate_question_plan(query,plan)
+            answer,rows=chart.compare(observation,plan)
+        except ValueError:return []
+        draft=normalize(re.sub(r'\[\d+\]','',original['answer']))
+        if normalize(answer)!=draft:return []
+        return [dict(claim_id=1,text=answer,attestation='deterministic_chart_comparison',
+            chart_plan=plan,chart_rows=rows,evidence=[dict(context_index=r['context_index'],source=r['source'],
+                page=r['page'],quote='',image_sha256=r['sha256'],bbox=r['bbox'],url=r['url']) for r in refs])]
     schema = dict(type='object', properties=dict(answer=dict(type='string', maxLength=400),
         supported=dict(type='boolean')), required=['answer', 'supported'], additionalProperties=False)
     if len(refs)>1:
@@ -661,6 +781,7 @@ def _visual_check(query, original, results):
         return []
     agreed=visual_agreement(original['answer'],check['answer'])
     if agreed is None:return []
+    if figure_label_error(query,agreed,results):return []
     selected=refs
     if len(refs)>1:
         indexes=check.get('image_indexes')
@@ -684,14 +805,15 @@ def verify(query, generated, results):
         draft_sha256=hashlib.sha256(generated['answer'].encode()).hexdigest())
     try:
         view = results[:8]
-        visual = info.get('evidence_mode') in ('image_only', 'image_with_region_text')
+        visual = info.get('evidence_mode') in ('image_only', 'image_with_region_text','structured_chart')
         if visual:
             claims = _visual_check(query, generated, view)
             attempts, errors = 1, []
             scope_error=visual_scope_error(query,claims,view)
             if scope_error:
                 claims=[];errors.append(scope_error)
-            info['grounding']['method'] = 'local_visual_reread_agreement'
+            info['grounding']['method'] = ('local_structured_chart_comparison' if info.get('evidence_mode')=='structured_chart'
+                else 'local_visual_reread_agreement')
         else:
             claims, attempts, errors = _text_check(query, generated, view)
         info['grounding'].update(claims=claims, attempts=attempts, diagnostics=errors,

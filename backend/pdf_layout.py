@@ -121,11 +121,15 @@ class PageLayout:
         for char in remaining:
             groups.setdefault((char['block'],char['line']),[]).append(char)
         lines = []
+        previous_block=None
         for key, group in sorted(groups.items()):
             group.sort(key=lambda c:c['bbox'][0])
             text = _compose(group)
             if text.strip():
+                if clip is None and previous_block is not None and key[0]!=previous_block:
+                    lines.append('')
                 lines.append(text.strip())
+                previous_block=key[0]
         return '\n'.join(lines)
 
     def warnings(self, text):

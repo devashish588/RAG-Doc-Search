@@ -80,7 +80,9 @@ def test_compound_question_can_select_separate_source_claims(monkeypatch):
     seen=[]
     def chat(system,content,schema,**kwargs):
         seen.append(schema)
-        if system==ground.JUDGE:return dict(supported=[True,True],complete=True,reason='Both requested values are present.')
+        if system==ground.JUDGE:
+            return dict(supported=[True,True],complete=True,reason='Both requested values are present.',
+                requested_parts=[dict(part=p,claim_ids=[1,2],satisfied=True) for p in json.loads(content)['required_parts']])
         units=json.loads(content)['answer_units']
         return dict(claims=[dict(answer_id=next(u['answer_id']for u in units if u['text']==text))
             for text in ['North station uses silver tokens.','South station uses copper tokens.']])
@@ -94,7 +96,9 @@ def test_calculation_does_not_hide_other_requested_source_facts(monkeypatch):
     from backend import local_grounding as ground
     rows=[result('There are 9 packs with 4 items in each pack.'),result('Remaining capacity is 12 slots.')]
     def chat(system,content,schema,**kwargs):
-        if system==ground.JUDGE:return dict(supported=[True,True],complete=True,reason='Both outputs are supported.')
+        if system==ground.JUDGE:
+            return dict(supported=[True,True],complete=True,reason='Both outputs are supported.',
+                requested_parts=[dict(part=p,claim_ids=[1,2],satisfied=True) for p in json.loads(content)['required_parts']])
         data=json.loads(content);units=data['answer_units'];catalog=data['source_catalog']
         texts=[u['text']for u in units]
         assert 'Remaining capacity is 12 slots.' in texts

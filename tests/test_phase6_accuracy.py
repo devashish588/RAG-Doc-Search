@@ -5,6 +5,12 @@ from backend import local_inference as local, local_grounding as ground
 from backend.schemas import SearchResult
 
 
+def verdict(content, supported, complete, reason):
+    parts=json.loads(content)['required_parts']
+    return dict(supported=supported,complete=complete,reason=reason,requested_parts=[
+        dict(part=p,claim_ids=[i+1 for i,flag in enumerate(supported) if flag],satisfied=complete) for p in parts])
+
+
 @pytest.mark.parametrize('expression,expected',[
     ('0.1+0.2','3/10'), ('16000+16000*6.25*3/100','19000'),
     ('1.50/0.25','6'), ('-.5+2.75','9/4')])
@@ -57,7 +63,7 @@ def model_response(expression):
         citations=[1],basis='calculation',calculation=expression,explanation=''))))
 
 
-@pytest.mark.parametrize('initial',['6.25 × 4','x*4','1/0'])
+@pytest.mark.parametrize('initial',['x*4','1/0'])
 def test_invalid_arithmetic_gets_one_source_bound_repair(monkeypatch,initial):
     calls=[]
     def rpc(path,payload,**kwargs):
@@ -100,7 +106,7 @@ def test_native_fact_alongside_calculation_uses_its_own_source_binding(monkeypat
     rows=[SearchResult(text='There are 9 packs with 4 items in each pack.',source='guide',page=1,score=1,metadata={}),
         SearchResult(text='Remaining capacity is 12 slots.',source='guide',page=2,score=1,metadata={})]
     def chat(system,content,schema,**kwargs):
-        if system==ground.JUDGE:return dict(supported=[True,True],complete=True,reason='Both requested outputs are present.')
+        if system==ground.JUDGE:return verdict(content,supported=[True,True],complete=True,reason='Both requested outputs are present.')
         data=json.loads(content)
         return dict(claims=[dict(answer_id=next(u['answer_id']for u in data['answer_units'] if u['text']==text),
             evidence_ids=[next(c['evidence_id']for c in data['source_catalog'] if '9 packs' in c['quote'])])
@@ -145,9 +151,9 @@ def test_pruned_claims_must_pass_a_new_completeness_check(monkeypatch,complete):
             return dict(claims=[dict(answer_id=next(u['answer_id']for u in data['answer_units']if u['text']==text),
                 evidence_ids=[next(c['evidence_id']for c in data['source_catalog']if '9 packs' in c['quote'])])
                 for text in ['Calculated result: 36.','South station has blue walls.']])
-        if calls.count(ground.JUDGE)==1:return dict(supported=[True,False],complete=False,reason='The wall color is irrelevant to the requested output.')
+        if calls.count(ground.JUDGE)==1:return verdict(content,supported=[True,False],complete=False,reason='The wall color is irrelevant to the requested output.')
         assert len(data['claims'])==1
-        return dict(supported=[True],complete=complete,reason='Complete.' if complete else 'The remaining requested capacity is still missing.')
+        return verdict(content,supported=[True],complete=complete,reason='Complete.' if complete else 'The remaining requested capacity is still missing.')
     monkeypatch.setattr(ground,'_chat',chat)
     draft=dict(answer='36 and blue',inference=dict(calculation=dict(expression='9*4',result='36',unit_status='not_applicable')))
     query='Calculate total items.' if complete else 'Calculate total items and give North station remaining capacity.'
@@ -190,7 +196,7 @@ def test_source_rule_classification_selects_its_complete_trusted_answer(monkeypa
         SearchResult(text='The third power of a number is called its cube.',source='guide',page=3,score=1,metadata={})]
     def chat(system,content,schema,**kwargs):
         assert len((system+content).encode('utf8'))<=6500
-        if system==ground.JUDGE:return dict(supported=[True],complete=True,reason='Value and source-defined classification present.')
+        if system==ground.JUDGE:return verdict(content,supported=[True],complete=True,reason='Value and source-defined classification present.')
         data=json.loads(content)
         assert schema['properties']['claims']['maxItems']==1
         assert len(data['answer_units'])==1

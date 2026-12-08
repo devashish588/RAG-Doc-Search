@@ -45,6 +45,11 @@ def model(monkeypatch,values):
                         text=claim.pop('text')
                         claim['answer_id']=next((u['answer_id'] for u in units if u['text']==text),'invalid')
                         if claim.get('evidence_ids')==['fabricated']:claim['answer_id']='invalid'
+        if isinstance(value,dict) and isinstance(value.get('supported'),list):
+            value=copy.deepcopy(value)
+            data=json.loads(payload['messages'][-1]['content'])
+            value['requested_parts']=[dict(part=p,claim_ids=list(range(1,len(value['supported'])+1)),
+                satisfied=bool(value.get('complete'))) for p in data.get('required_parts',[])]
         return reply(value)
     monkeypatch.setattr(local,'rpc',fake)
     return calls

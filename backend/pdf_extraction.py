@@ -10,6 +10,7 @@ import pymupdf
 from langchain_core.documents import Document
 
 from backend.pdf_layout import PageLayout
+from backend.evidence_structure import table_structure, caption_bindings
 from backend.settings import DATA_DIR
 
 EXTRACTION_VERSION = 2
@@ -130,6 +131,7 @@ def extract_pdf(path: Path) -> list[Document]:
             meta['potential_math_layout']=entry['potential_math_layout']
             meta['math_normalization_scope']='confirmed_table_cells_only'
             regions = _regions(page)
+            caption_bindings(page.get_text('blocks'),regions,bounds.width,bounds.height)
             full_ocr = len(text.strip()) < 40 and bool(images or drawings)
             if full_ocr:
                 regions.insert(0,dict(kind='page_ocr',bbox=list(bounds)))
@@ -140,6 +142,10 @@ def extract_pdf(path: Path) -> list[Document]:
                 _render(page,region['bbox']).save(crop)
                 region.update(asset=str(crop),native_text=layout.text(region['bbox']),
                               visual_interpretation='not_available',ocr_lines=[])
+                if region.get('context_bbox'):
+                    context_asset=asset_dir/f'page-{number}-region-{ri}-context.png'
+                    _render(page,region['context_bbox']).save(context_asset)
+                    region['context_asset']=str(context_asset)
                 should_ocr = region['kind'] == 'page_ocr' or (not full_ocr and
                     (region['kind'] == 'image' or len(region['native_text'].strip()) < 40))
                 if not should_ocr:
@@ -203,20 +209,24 @@ def extract_pdf(path: Path) -> list[Document]:
                         rows.append(cells)
                     if not rows:
                         continue
-                    headers = [' '.join(c['text'].split()) or f'Column {i+1}' for i,c in enumerate(rows[0])]
+                    header=getattr(table,'header',None)
+                    structure=table_structure(rows,getattr(header,'names',None),bool(getattr(header,'external',False)))
+                    headers=[' / '.join(path) for path in structure['header_paths']]
                     crop = asset_dir/f'page-{number}-table-{ti}.png'
                     _render(page,table.bbox).save(crop)
                     heading = layout.text((bounds.x0,max(bounds.y0,table.bbox[1]-65),bounds.x1,table.bbox[1]))[-300:]
                     entry['tables'].append(dict(index=ti,bbox=list(table.bbox),headers=headers,rows=rows,
-                                                 asset=str(crop),context=heading,header_assumption='first_row'))
-                    for rj,row in enumerate(rows[1:],1):
-                        values = [' '.join(c['text'].split()) or ('[blank]' if c['state']=='blank' else
-                                  (f"[merged with row {c['merged_owner'][0]}, column {c['merged_owner'][1]+1}]"
-                                   if c['state']=='merged' else '[missing geometry]')) for c in row]
+                                                 asset=str(crop),context=heading,structure=structure,
+                                                 header_assumption=structure['header_basis']))
+                    for offset,row in enumerate(structure['cells']):
+                        rj=offset+structure['header_rows']
+                        values=[c['text'] or ('[blank]' if c['state']=='blank' else '[missing geometry]') for c in row]
                         body = '; '.join(f'{headers[i] if i<len(headers) else f"Column {i+1}"}: {v}' for i,v in enumerate(values))
                         table_meta = dict(meta,content_type='table',extraction_method='native_table',
                                           table_index=ti,row_index=rj,region_bbox=json.dumps(list(table.rows[rj].bbox)),
-                                          region_asset=str(crop),table_cells=json.dumps(row,ensure_ascii=False))
+                                          region_asset=str(crop),table_cells=json.dumps(row,ensure_ascii=False),
+                                          table_header_paths=json.dumps(structure['header_paths'],ensure_ascii=False),
+                                          table_header_basis=structure['header_basis'])
                         documents.append(Document(page_content=f'{heading}\nTable {ti}, row {rj}. {body}',metadata=table_meta))
             except Exception as exc:
                 entry['warnings'].append(f'Table extraction failed: {type(exc).__name__}: {exc}')

@@ -76,18 +76,22 @@
         <div class="pill" style="margin-bottom:10px">Evidence check</div>
         <div id="confidenceBox" class="confidence">—</div>
       </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Sources and evidence</div>
+      <section class="panel" id="referencePanel" hidden>
+        <div class="pill">Reference pages</div>
+        <div id="referencePhotos"></div>
+      </section>
+      <details class="panel">
+        <summary>Sources and evidence</summary>
         <div class="results" id="resultsBox"><div class="muted">Matching passages from your documents will appear here.</div></div>
-      </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Retrieval Trace</div>
+      </details>
+      <details class="panel">
+        <summary>Retrieval Trace</summary>
         <div class="trace" id="traceBox"><div class="muted">—</div></div>
-      </div>
-      <div class="panel">
-        <div class="pill" style="margin-bottom:10px">Documents</div>
+      </details>
+      <details class="panel">
+        <summary>Documents</summary>
         <div class="cards" id="docsBox"></div>
-      </div>
+      </details>
     </section>
   </div>
 </div>

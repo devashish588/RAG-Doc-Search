@@ -132,6 +132,10 @@ function renderDocs(docs) {
 function renderConfidence(conf, inference) {
   if (inference) {
     const state = inference.grounding_status;
+    if (state === 'not_document_grounded') {
+      confidenceBox.textContent = 'General knowledge: API LLM answer, not supported by the uploaded documents.';
+      return;
+    }
     confidenceBox.textContent = state === 'source_rule_checked'
       ? 'Source rule checked. See the quoted premises below.'
       : state === 'model_checked'
@@ -153,25 +157,95 @@ function renderConfidence(conf, inference) {
       ' · Grounding: ' + pct(conf.grounding_confidence) + '</div>';
 }
 
-function renderAnswer(data) {
-  const notice = data.inference
-    ? (data.status === 'insufficient_context' ? 'Not enough supporting evidence in the selected documents.\n\n' :
-       data.status === 'failed' ? (data.answer_mode === 'grounding_failed'
-        ? 'Evidence check failed; answer withheld.\n\n'
-        : 'Local model unavailable or inference failed.\n\n') :
-       'Local generated answer · ' + (data.inference.basis || 'source evidence') +
-       (data.inference.grounding_status === 'source_rule_checked'
-        ? ' · Source rule checked; supporting evidence below\n\n'
-        : data.inference.grounding_status === 'model_checked'
-        ? ' · Local model checked; supporting evidence below\n\n'
-        : ' · Semantic verification pending\n\n'))
-    : ['extractive', 'context_only'].includes(data.answer_mode)
-    ? 'Answer model unavailable: showing extracted source text. Check that it answers your question.\n\n'
-    : '';
-  answerBox.textContent = notice + (data.answer || 'No answer returned.');
+// Presentation only: extract one explicitly requested table field from one
+// checked source excerpt. Ambiguous and compound requests retain the full answer.
+function conciseTableAnswer(data, question) {
+  const claims = data.inference?.grounding?.claims || [];
+  if (data.status !== 'answered' || claims.length !== 1 ||
+      claims[0].attestation !== 'source_excerpt' ||
+      /\b(and|or|both|compare|difference|why|how)\b/i.test(question)) return null;
+  const text = claims[0].text || '';
+  if (!/Table\s+\d+,\s*row\s+\d+\./i.test(text)) return null;
+  const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const query = ' ' + normalize(question) + ' ';
+  const matches = text.split(';').flatMap(field => {
+    const colon = field.indexOf(':');
+    if (colon < 0) return [];
+    const label = normalize(field.slice(0, colon));
+    const value = field.slice(colon + 1).trim();
+    return label.split(' ').length >= 2 && query.includes(' ' + label + ' ') && value
+      ? [value] : [];
+  });
+  if (matches.length !== 1) return null;
+  const refs = [...new Set((claims[0].evidence || []).map(p => p.context_index))];
+  if (!refs.length || refs.some(i => !Number.isInteger(i) || i < 1)) return null;
+  return matches[0] + ' ' + refs.map(i => '[' + i + ']').join('');
+}
+
+function renderAnswer(data, question) {
+  const original = data.answer || 'No answer returned.';
+  const compact = data.inference?.presentation ? null : conciseTableAnswer(data, question);
+  let notice = data.status === 'insufficient_context' ? 'Not enough supporting evidence in the selected documents.\n\n' : '';
+  if (data.status === 'failed') notice = 'Answer unavailable: inference or evidence check failed.\n\n';
+  else if (!data.inference && ['extractive', 'context_only'].includes(data.answer_mode))
+    notice = 'Extracted source text; check that it answers your question.\n\n';
+  else if (data.answer_mode !== 'general_knowledge' && data.status === 'answered' && data.inference &&
+      !['model_checked', 'source_rule_checked'].includes(data.inference.grounding_status))
+    notice = 'Semantic verification pending.\n\n';
+  answerBox.textContent = notice + (compact || original);
+  if ((compact || original).includes('**'))
+    answerBox.innerHTML = esc(notice + (compact || original)).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  if (compact || data.inference?.presentation?.original_answer) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Original verified answer';
+    const body = document.createElement('div');
+    body.textContent = data.inference?.presentation?.original_answer || original;
+    details.append(summary, body);
+    answerBox.appendChild(details);
+  }
+}
+
+function renderReferencePhotos(data) {
+  const panel = $('referencePanel');
+  const container = $('referencePhotos');
+  container.replaceChildren();
+  panel.hidden = true;
+  if (data.status !== 'answered') return;
+  const seen = new Set();
+  const chunks = data.retrieved_chunks || [];
+  for (const claim of data.inference?.grounding?.claims || []) {
+    for (const proof of claim.evidence || []) {
+      const chunk = chunks[proof.context_index - 1];
+      if (!chunk || chunk.source !== proof.source || chunk.page !== proof.page) continue;
+      const id = chunk.metadata?.document_id || String(chunk.chunk_id || '').split(':')[0];
+      const page = proof.page;
+      if (!/^[a-f0-9]{32}$/.test(id) || !Number.isInteger(page) || page < 1) continue;
+      const url = API_BASE + '/v1/documents/' + id + '/evidence/' + page + '/assets/page-' + page + '.png';
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = '[' + proof.context_index + '] ' + proof.source + ' · page ' + page;
+      const link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener';
+      link.setAttribute('aria-label', 'Open original reference: ' + caption.textContent);
+      const image = document.createElement('img');
+      image.src = url; image.alt = 'Original PDF page: ' + caption.textContent;
+      image.loading = 'lazy';
+      image.style.cssText = 'display:block;max-width:100%;max-height:360px;object-fit:contain;margin:12px auto';
+      image.addEventListener('error', () => {
+        image.hidden = true;
+        caption.textContent += ' · Preview unavailable';
+      });
+      link.appendChild(image); figure.append(caption, link); container.appendChild(figure);
+    }
+  }
+  panel.hidden = seen.size === 0;
 }
 
 function renderChunks(data) {
+  renderReferencePhotos(data);
   resultsBox.innerHTML = '';
   const chunks = data.retrieved_chunks || [];
   if (!chunks.length) {
@@ -355,6 +429,8 @@ async function runSearch() {
   }
   $('searchBtn').disabled = true;
   answerBox.textContent = 'Checking your question against the selected documents…';
+  $('referencePanel').hidden = true;
+  $('referencePhotos').replaceChildren();
   resultsBox.innerHTML = '';
   confidenceBox.textContent = DASH;
   traceBox.textContent = DASH;
@@ -381,7 +457,7 @@ async function runSearch() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }, 1, 1);
-    renderAnswer(d);
+    renderAnswer(d, question);
     renderChunks(d);
     renderConfidence(d.confidence, d.inference);
     renderTrace(d.retrieval_trace);
