@@ -51,13 +51,13 @@ def _parse_retry_after(exc: error.HTTPError, body_snippet: str) -> float:
     header_value = exc.headers.get("Retry-After") if exc.headers else None
     if header_value:
         try:
-            return min(float(header_value), 10.0)
+            return min(float(header_value), 20.0)
         except ValueError:
             pass
     match = re.search(r"try again in ([\d.]+)s", body_snippet)
     if match:
         try:
-            return min(float(match.group(1)), 10.0)
+            return min(float(match.group(1)), 20.0)
         except ValueError:
             pass
     return 3.0
