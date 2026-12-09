@@ -875,6 +875,18 @@ Works out of the box against `https://rag-doc-search-1.onrender.com/healthz`. If
 6. **LLM dependency** — without the configured provider API key, the system returns grounded local extractive answers (no generated answers)
 7. **Single-instance deployment** — no horizontal scaling support for rate limiting or circuit breaker state
 8. **Dense latency variance** — Chroma GC/lock contention causes occasional spikes (P95 = 9259 ms vs P50 = 277 ms)
+9. **Heavily-scanned PDFs are capped, not fully supported** — a PDF needing full-page OCR on more than `PDF_MAX_OCR_PAGES` (default 25) pages is rejected outright rather than processed, to avoid OOM-crashing the deployment; see below
+
+---
+
+## Future Improvements Blocked by Render's Resource Caps
+
+The PDF pipeline (PyMuPDF for native text/layout + RapidOCR for scanned content) runs comfortably within Render's memory budget for typical documents, but a few real improvements are blocked by the hosting tier rather than the code:
+
+1. **Switching to Tesseract for OCR.** Tesseract runs OCR as a separate OS process per call, so its memory is fully reclaimed by the OS on exit — structurally immune to the in-process memory growth ONNX Runtime (RapidOCR's engine) is prone to. It would likely raise or remove the current OCR-page cap entirely. It's not used today because Render's native (non-Docker) Python runtime has no `apt-get`/`sudo` access to install the `tesseract-ocr` system package — adopting it means migrating the backend to a Docker-based Render service first.
+2. **Raising or removing `PDF_MAX_OCR_PAGES`.** The cap exists because a single document doing full-page OCR on enough pages can exceed available RAM. Raising it meaningfully, or removing it, needs either more memory headroom (a larger Render plan) or the Tesseract/Docker migration above — not a code change.
+3. **Failing fast before running OCR.** Today, a document that will exceed the cap still pays for the OCR work on every page up to the cap before it's rejected. Determining a page's OCR need cheaply before doing that work would make a doomed upload fail in seconds instead of minutes — a real latency win, but it requires restructuring the per-page extraction loop beyond a small, low-risk change, so it's deferred rather than blocked by infrastructure.
+4. **Cleaning up orphaned PDF assets.** Render's persistent disk is capped at 1 GB. Rendered page images and OCR region crops for a document that fails (cap-trip or any other extraction error) are never cleaned up automatically, nor are a deleted document's cached assets — on a long enough history of rejected scans this can accumulate meaningfully against that 1 GB ceiling. Low priority today given typical usage, but worth revisiting if disk usage becomes a problem.
 
 ---
 
