@@ -55,6 +55,7 @@ MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "25"))
 MAX_TOP_K = int(os.getenv("MAX_TOP_K", "50"))
 MAX_TOP_K_FINAL = int(os.getenv("MAX_TOP_K_FINAL", "20"))
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "60"))
+PDF_MAX_OCR_PAGES = int(os.getenv("PDF_MAX_OCR_PAGES", "25"))
 
 COLLECTION_NAME           = os.getenv("CHROMA_COLLECTION", "rag_documents")
 EMBEDDING_MODEL           = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")

@@ -11,7 +11,7 @@ from langchain_core.documents import Document
 
 from backend.pdf_layout import PageLayout
 from backend.evidence_structure import table_structure, caption_bindings
-from backend.settings import DATA_DIR
+from backend.settings import DATA_DIR, PDF_MAX_OCR_PAGES
 
 EXTRACTION_VERSION = 2
 
@@ -125,7 +125,7 @@ def extract_pdf(path: Path) -> list[Document]:
     cached = _cached_documents(asset_dir, digest)
     if cached is not None:
         return cached
-    documents, pages = [], []
+    documents, pages, ocr_page_count = [], [], 0
     with pymupdf.open(path) as pdf:
         if pdf.needs_pass:
             raise ValueError('Password-protected PDF: provide an unlocked copy.')
@@ -205,6 +205,13 @@ def extract_pdf(path: Path) -> list[Document]:
                         entry['warnings'].append(f"OCR failed for {region['id']}")
                 entry['regions'].append(region)
             entry['ocr_characters'] = sum(len(v['text']) for v in supplemental)
+            if entry['ocr_used']:
+                ocr_page_count += 1
+                if ocr_page_count > PDF_MAX_OCR_PAGES:
+                    raise ValueError(
+                        f'This PDF has more than {PDF_MAX_OCR_PAGES} pages that require OCR, '
+                        'which this deployment cannot process safely. Try a shorter document '
+                        'or one with less scanned/image content.')
             if not text.strip() and supplemental:
                 text = '\n'.join(v['text'] for v in supplemental)
                 meta['extraction_method'] = 'local_ocr'

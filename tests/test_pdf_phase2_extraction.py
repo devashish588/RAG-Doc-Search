@@ -135,6 +135,34 @@ def test_encrypted_and_corrupt_pdfs_fail_explicitly(tmp_path):
         extraction.extract_pdf(bad)
 
 
+def _multi_page_scanned_pdf(tmp_path, page_count):
+    path = tmp_path/'scanned.pdf'
+    with pymupdf.open() as pdf:
+        for _ in range(page_count):
+            page = pdf.new_page(width=600, height=500)
+            page.insert_image(pymupdf.Rect(20, 100, 580, 210), stream=raster())
+        pdf.save(path)
+    return path
+
+
+def test_pdf_over_ocr_page_cap_fails_cleanly(tmp_path, monkeypatch):
+    monkeypatch.setattr(extraction, 'PDF_MAX_OCR_PAGES', 3)
+    monkeypatch.setattr(extraction, '_ocr_engine',
+        lambda: lambda _: SimpleNamespace(txts=[], scores=[], boxes=[]))
+    path = _multi_page_scanned_pdf(tmp_path, 4)
+    with pytest.raises(ValueError, match='pages that require OCR'):
+        extraction.extract_pdf(path)
+
+
+def test_pdf_at_exactly_ocr_page_cap_succeeds(tmp_path, monkeypatch):
+    monkeypatch.setattr(extraction, 'PDF_MAX_OCR_PAGES', 3)
+    monkeypatch.setattr(extraction, '_ocr_engine',
+        lambda: lambda _: SimpleNamespace(txts=[], scores=[], boxes=[]))
+    path = _multi_page_scanned_pdf(tmp_path, 3)
+    docs = extraction.extract_pdf(path)
+    assert len(docs) == 3
+
+
 @pytest.mark.parametrize('strategy',['fixed','recursive','semantic'])
 def test_table_row_stays_atomic_and_metadata_survives(strategy):
     doc = Document(page_content='Table 1, row 4. No.: (iv); Value: 81/2401; Base: [blank]',
