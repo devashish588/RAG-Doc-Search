@@ -205,9 +205,10 @@ def extract_pdf(path: Path) -> list[Document]:
                         entry['warnings'].append(f"OCR failed for {region['id']}")
                 entry['regions'].append(region)
             entry['ocr_characters'] = sum(len(v['text']) for v in supplemental)
-            if entry['ocr_used']:
+            if full_ocr:
                 ocr_page_count += 1
                 if ocr_page_count > PDF_MAX_OCR_PAGES:
+                    getattr(_ocr_engine, 'cache_clear', lambda: None)()
                     raise ValueError(
                         f'This PDF has more than {PDF_MAX_OCR_PAGES} pages that require OCR, '
                         'which this deployment cannot process safely. Try a shorter document '

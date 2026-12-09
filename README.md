@@ -765,6 +765,7 @@ All settings are configurable via environment variables. See `.env.example` for 
 | `MAX_TOP_K` | 50 | Maximum top_k |
 | `MAX_TOP_K_FINAL` | 20 | Maximum top_k_final |
 | `REQUEST_TIMEOUT` | 60 | LLM request timeout |
+| `PDF_MAX_OCR_PAGES` | 25 | Maximum number of pages a single PDF may need full-page OCR on before the upload is rejected, to protect against OOM on memory-constrained deployments |
 
 ---
 

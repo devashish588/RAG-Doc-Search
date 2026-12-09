@@ -1,4 +1,5 @@
 """Geometry, coverage, recovery and evidence-contract regressions for Phase Two."""
+import hashlib
 import json
 from io import BytesIO
 from types import SimpleNamespace
@@ -152,6 +153,14 @@ def test_pdf_over_ocr_page_cap_fails_cleanly(tmp_path, monkeypatch):
     path = _multi_page_scanned_pdf(tmp_path, 4)
     with pytest.raises(ValueError, match='pages that require OCR'):
         extraction.extract_pdf(path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    asset_dir = extraction.DATA_DIR/'pdf_assets'/'v2'/digest
+    assert not (asset_dir/'manifest.json').exists()
+    assert not (asset_dir/'documents.json').exists()
+    # A retry with the cap raised isn't blocked by any leftover partial state.
+    monkeypatch.setattr(extraction, 'PDF_MAX_OCR_PAGES', 10)
+    docs = extraction.extract_pdf(path)
+    assert len(docs) == 4
 
 
 def test_pdf_at_exactly_ocr_page_cap_succeeds(tmp_path, monkeypatch):
@@ -161,6 +170,52 @@ def test_pdf_at_exactly_ocr_page_cap_succeeds(tmp_path, monkeypatch):
     path = _multi_page_scanned_pdf(tmp_path, 3)
     docs = extraction.extract_pdf(path)
     assert len(docs) == 3
+
+
+def _multi_page_text_with_incidental_image_pdf(tmp_path, page_count):
+    path = tmp_path/'text_with_logo.pdf'
+    with pymupdf.open() as pdf:
+        for _ in range(page_count):
+            page = pdf.new_page(width=600, height=500)
+            page.insert_text((30, 40),
+                'This page has plenty of native text, well over the forty '
+                'character threshold used to decide whether a page needs '
+                'full-page OCR, so it should never be treated as a full_ocr page.')
+            page.insert_image(pymupdf.Rect(20, 420, 120, 470), stream=raster())
+        pdf.save(path)
+    return path
+
+
+def test_pdf_incidental_region_ocr_does_not_count_toward_page_cap(tmp_path, monkeypatch):
+    # Region-level OCR on a small incidental image (e.g. a logo) on an
+    # otherwise normal text page must not trip the full-page-OCR safety cap,
+    # even across more pages than the cap allows.
+    monkeypatch.setattr(extraction, 'PDF_MAX_OCR_PAGES', 3)
+    monkeypatch.setattr(extraction, '_ocr_engine',
+        lambda: lambda _: SimpleNamespace(txts=[], scores=[], boxes=[]))
+    path = _multi_page_text_with_incidental_image_pdf(tmp_path, 5)
+    docs = extraction.extract_pdf(path)
+    assert len(docs) == 5
+    for doc in docs:
+        entry = json.loads(open(doc.metadata['evidence_path'], encoding='utf-8').read())
+        assert entry['ocr_used']
+
+
+def test_pdf_ocr_engine_cache_cleared_when_cap_trips(tmp_path, monkeypatch):
+    calls = []
+
+    def cache_clear():
+        calls.append(1)
+
+    def fake_engine():
+        return lambda _: SimpleNamespace(txts=[], scores=[], boxes=[])
+    fake_engine.cache_clear = cache_clear
+    monkeypatch.setattr(extraction, 'PDF_MAX_OCR_PAGES', 3)
+    monkeypatch.setattr(extraction, '_ocr_engine', fake_engine)
+    path = _multi_page_scanned_pdf(tmp_path, 4)
+    with pytest.raises(ValueError, match='pages that require OCR'):
+        extraction.extract_pdf(path)
+    assert calls == [1]
 
 
 @pytest.mark.parametrize('strategy',['fixed','recursive','semantic'])
